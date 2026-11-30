@@ -57,6 +57,57 @@ CREATE TABLE IF NOT EXISTS workflow_offers (
 CREATE UNIQUE INDEX IF NOT EXISTS workflow_one_pickup
     ON workflow_offers(listing_id) WHERE status <> 'Pending';
 
+-- Accounts created with "Create account". Passwords are hashed in the app with
+-- PBKDF2-SHA256 and a random salt; the plain password never reaches the database.
+-- A collector account owns one row in collectors. Demo roles have no account.
+CREATE TABLE IF NOT EXISTS accounts (
+    account_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username text NOT NULL CHECK (username ~ '^[a-z0-9._]{3,32}$'),
+    display_name text NOT NULL CHECK (length(btrim(display_name)) BETWEEN 1 AND 80),
+    role text NOT NULL CHECK (role IN ('Producer','Collector')),
+    collector_id integer UNIQUE REFERENCES collectors(collector_id),
+    password_salt bytea NOT NULL,
+    password_hash bytea NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK ((role = 'Collector') = (collector_id IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_username ON accounts (lower(username));
+
+-- Owner of a listing. NULL means the shared demo producer.
+ALTER TABLE waste_listings ADD COLUMN IF NOT EXISTS producer_id integer REFERENCES accounts(account_id);
+
+-- The app never reads accounts directly. These three functions run as the table
+-- owner, so abah_app can sign up and sign in but cannot list users or read hashes.
+CREATE OR REPLACE FUNCTION abah_sign_up(p_username text, p_display_name text, p_role text,
+                                        p_salt bytea, p_hash bytea)
+RETURNS TABLE (account_id integer, display_name text, role text, collector_id integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+#variable_conflict use_column
+DECLARE
+    new_collector integer;
+BEGIN
+    IF p_role = 'Collector' THEN
+        INSERT INTO collectors (name) VALUES (btrim(p_display_name)) RETURNING collectors.collector_id INTO new_collector;
+    END IF;
+    RETURN QUERY
+    INSERT INTO accounts (username, display_name, role, collector_id, password_salt, password_hash)
+    VALUES (lower(btrim(p_username)), btrim(p_display_name), p_role, new_collector, p_salt, p_hash)
+    RETURNING accounts.account_id, accounts.display_name, accounts.role, accounts.collector_id;
+END $$;
+
+CREATE OR REPLACE FUNCTION abah_password_salt(p_username text)
+RETURNS bytea
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT password_salt FROM accounts WHERE lower(username) = lower(btrim(p_username));
+$$;
+
+CREATE OR REPLACE FUNCTION abah_sign_in(p_username text, p_hash bytea)
+RETURNS TABLE (account_id integer, display_name text, role text, collector_id integer)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT a.account_id, a.display_name, a.role, a.collector_id FROM accounts a
+    WHERE lower(a.username) = lower(btrim(p_username)) AND a.password_hash = p_hash;
+$$;
+
 -- ---------------------------------------------------------------- Demo data
 
 INSERT INTO waste_listings (demo_key, material_type, estimated_weight_kg, mode, pickup_area)
@@ -84,6 +135,20 @@ GRANT SELECT, INSERT, UPDATE ON waste_listings, workflow_offers TO abah_app;
 GRANT SELECT ON collectors TO abah_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO abah_app;
 
+-- Only abah_app may call the account functions. Supabase grants new functions to
+-- anon and authenticated by default, so take that back too.
+REVOKE ALL ON FUNCTION abah_sign_up(text, text, text, bytea, bytea), abah_password_salt(text),
+    abah_sign_in(text, bytea) FROM PUBLIC;
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON FUNCTION abah_sign_up(text, text, text, bytea, bytea), abah_password_salt(text),
+            abah_sign_in(text, bytea) FROM anon, authenticated;
+    END IF;
+END $$;
+GRANT EXECUTE ON FUNCTION abah_sign_up(text, text, text, bytea, bytea), abah_password_salt(text),
+    abah_sign_in(text, bytea) TO abah_app;
+
 -- ---------------------------------------------------------------- Row level security
 --
 -- Supabase also exposes public tables through its REST API to the anon and
@@ -94,6 +159,7 @@ ALTER TABLE waste_listings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE collectors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workflow_offers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE accounts ENABLE ROW LEVEL SECURITY; -- no policy: only the functions above reach it
 
 DROP POLICY IF EXISTS abah_app_listings ON waste_listings;
 CREATE POLICY abah_app_listings ON waste_listings TO abah_app USING (true) WITH CHECK (true);
@@ -104,6 +170,6 @@ CREATE POLICY abah_app_workflow ON workflow_offers TO abah_app USING (true) WITH
 
 COMMIT;
 
--- Check: should list four tables, all with rowsecurity = true.
+-- Check: should list five tables, all with rowsecurity = true.
 SELECT tablename, rowsecurity FROM pg_tables
-WHERE schemaname = 'public' AND tablename IN ('waste_listings','collectors','offers','workflow_offers');
+WHERE schemaname = 'public' AND tablename IN ('waste_listings','collectors','offers','workflow_offers','accounts');

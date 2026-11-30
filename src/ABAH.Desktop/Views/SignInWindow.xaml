@@ -1,0 +1,104 @@
+<Window x:Class="ABAH.Desktop.Views.SignInWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ABAH — Sign in" Width="980" Height="660" MinWidth="820" MinHeight="600"
+        WindowStartupLocation="CenterScreen" FontFamily="{StaticResource AppFont}"
+        Background="{StaticResource BgBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="5*" />
+            <ColumnDefinition Width="6*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Brand panel -->
+        <Border Background="{StaticResource GreenDarkBrush}" Padding="44,40">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                    <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource GreenBrush}">
+                        <TextBlock Text="♻" FontSize="24" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="ABAH" FontSize="22" FontWeight="Bold" Foreground="White" />
+                        <TextBlock Text="Aplikasi Penukar Limbah" FontSize="12.5" Foreground="{StaticResource SidebarTextBrush}" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource SidebarMutedBrush}"
+                           Text="Use public places and synthetic data. Passwords are hashed before they leave this PC." />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Weigh it, agree on it, recycle it." FontSize="30" FontWeight="Bold" Foreground="White"
+                               TextWrapping="Wrap" LineHeight="38" />
+                    <TextBlock Margin="0,14,0,0" FontSize="14" Foreground="{StaticResource SidebarTextBrush}" TextWrapping="Wrap" LineHeight="21"
+                               Text="Producers list recyclable material. Collectors propose a pickup. Both agree on a weighed receipt." />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Form -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="56,40" VerticalAlignment="Center" MaxWidth="420">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
+                    <RadioButton x:Name="SignInTab" Content="Sign in" GroupName="mode" IsChecked="True"
+                                 Style="{StaticResource Segment}" Checked="Mode_Checked" />
+                    <RadioButton x:Name="SignUpTab" Content="Create account" GroupName="mode"
+                                 Style="{StaticResource Segment}" Checked="Mode_Checked" />
+                </StackPanel>
+
+                <TextBlock x:Name="FormTitle" Text="Welcome back" FontSize="24" FontWeight="Bold" Foreground="{StaticResource InkBrush}" />
+                <TextBlock x:Name="FormSubtitle" Text="Sign in with your ABAH account." FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,8" TextWrapping="Wrap" />
+
+                <StackPanel x:Name="RolePanel" Visibility="Collapsed">
+                    <TextBlock Text="I am a" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="ProducerRole" Content="Producer" GroupName="role" IsChecked="True"
+                                     Style="{StaticResource Segment}" Checked="Role_Checked" />
+                        <RadioButton x:Name="CollectorRole" Content="Collector / waste bank" GroupName="role"
+                                     Style="{StaticResource Segment}" Checked="Role_Checked" />
+                    </StackPanel>
+                    <TextBlock x:Name="RoleHint" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Publish recyclable material and approve each pickup step." />
+                    <TextBlock x:Name="NameLabel" Text="Your name" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="DisplayName" AutomationProperties.Name="Display name" MaxLength="80" />
+                </StackPanel>
+
+                <TextBlock Text="Username" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="Username" AutomationProperties.Name="Username" MaxLength="32" />
+                <TextBlock x:Name="UsernameHint" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"
+                           Text="3 to 32 characters: letters, numbers, dots or underscores." />
+
+                <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+                <PasswordBox x:Name="Password" AutomationProperties.Name="Password" />
+
+                <StackPanel x:Name="ConfirmPanel" Visibility="Collapsed">
+                    <TextBlock Text="Confirm password" Style="{StaticResource FieldLabel}" />
+                    <PasswordBox x:Name="Confirm" AutomationProperties.Name="Confirm password" />
+                    <TextBlock FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"
+                               Text="At least 8 characters. Don't reuse a password from another site." />
+                </StackPanel>
+
+                <Border x:Name="ErrorBox" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="10" Padding="12,8"
+                        Background="#FFFDE4EA" BorderBrush="#FFF6B7C6" BorderThickness="1">
+                    <TextBlock x:Name="ErrorText" Foreground="#FFBE123C" FontSize="13" TextWrapping="Wrap" />
+                </Border>
+
+                <Button x:Name="SubmitButton" Content="Sign in" Style="{StaticResource PrimaryButton}" Margin="0,20,0,0"
+                        HorizontalAlignment="Stretch" IsDefault="True" Click="Submit_Click" />
+
+                <Grid Margin="0,22,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="or" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="12,0" />
+                    <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Center" />
+                </Grid>
+
+                <Button x:Name="DemoButton" Content="Try the demo" Style="{StaticResource SecondaryButton}"
+                        HorizontalAlignment="Stretch" Click="Demo_Click" />
+                <TextBlock FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                           Text="No account needed. Switch between Producer and Melati Waste Bank with “Acting as”." />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

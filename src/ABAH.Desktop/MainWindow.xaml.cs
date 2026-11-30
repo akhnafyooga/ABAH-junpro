@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -15,9 +15,11 @@ namespace ABAH.Desktop;
 
 public partial class MainWindow : Window
 {
-    private NpgsqlDataSource? _database;
+    private readonly Models.Session _session;
     private int _page = 1;
     private int _collector;
+    /// <summary>Producer account whose listings are shown: 0 = the shared demo producer, -1 = any (collector view).</summary>
+    private int ListingOwner => IsProducer ? _session.AccountId : -1;
     private bool _loadingRoles;
     private int? _focusId;
     private int _render;
@@ -36,23 +38,28 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- SQL (unchanged workflow rules)
 
-    private const string StatsSql = """
-        SELECT (SELECT count(*) FROM waste_listings WHERE NOT reserved) AS "Available listings",
-        count(*) FILTER (WHERE status='Pending') AS "Pending offers",
-        count(*) FILTER (WHERE status NOT IN ('Pending','Completed')) AS "Active pickups",
-        coalesce(sum(actual_kg) FILTER (WHERE status='Completed'), 0) AS "Completed kg"
-        FROM workflow_offers
+    // @p0 = collector (0 = producer view), @p1 = owning producer (0 = demo producer, -1 = any).
+    private const string Scope = "(@p0=0 OR o.collector_id=@p0) AND (@p1<0 OR coalesce(l.producer_id,0)=@p1)";
+
+    private const string StatsSql = $"""
+        SELECT (SELECT count(*) FROM waste_listings WHERE NOT reserved AND (@p1<0 OR coalesce(producer_id,0)=@p1)) AS "Available listings",
+        count(*) FILTER (WHERE o.status='Pending') AS "Pending offers",
+        count(*) FILTER (WHERE o.status NOT IN ('Pending','Completed')) AS "Active pickups",
+        coalesce(sum(o.actual_kg) FILTER (WHERE o.status='Completed'), 0) AS "Completed kg"
+        FROM workflow_offers o JOIN waste_listings l ON l.listing_id=o.listing_id
+        WHERE {Scope}
         """;
 
-    private const string ImpactSql = """
+    private const string ImpactSql = $"""
         SELECT l.material_type AS "Material", count(*) AS "Completed pickups", sum(o.actual_kg) AS "Completed kg"
         FROM workflow_offers o JOIN waste_listings l ON l.listing_id=o.listing_id
-        WHERE o.status='Completed' GROUP BY l.material_type ORDER BY l.material_type
+        WHERE o.status='Completed' AND {Scope} GROUP BY l.material_type ORDER BY l.material_type
         """;
 
     private const string ListingsSql = """
         SELECT listing_id AS "ID", material_type AS "Material", estimated_weight_kg AS "Estimated kg",
-        mode AS "Mode", pickup_area AS "Area" FROM waste_listings WHERE NOT reserved ORDER BY listing_id DESC
+        mode AS "Mode", pickup_area AS "Area" FROM waste_listings
+        WHERE NOT reserved AND (@p0<0 OR coalesce(producer_id,0)=@p0) ORDER BY listing_id DESC
         """;
 
     private static string WorkflowSql(string filter) => $"""
@@ -68,19 +75,30 @@ public partial class MainWindow : Window
         o.evidence IS NOT NULL AS "Has photo"
         FROM workflow_offers o JOIN waste_listings l ON l.listing_id=o.listing_id
         JOIN collectors c ON c.collector_id=o.collector_id
-        WHERE ({filter}) AND (@p0=0 OR o.collector_id=@p0) ORDER BY o.scheduled_at, o.id DESC
+        WHERE ({filter}) AND {Scope} ORDER BY o.scheduled_at, o.id DESC
         """;
 
     private const string ActivityFilter = "NOT (o.status='Pending' AND l.reserved)";
 
     private async Task<DataView> GetActivityRowsAsync() =>
-        await QueryAsync(WorkflowSql(ActivityFilter), _collector);
+        await QueryAsync(WorkflowSql(ActivityFilter), _collector, ListingOwner);
 
     // ---------------------------------------------------------------- Startup, roles and navigation
 
-    public MainWindow()
+    public MainWindow(Models.Session session)
     {
+        _session = session;
+        _collector = session.CollectorId;
         InitializeComponent();
+        if (!session.IsDemo)
+        {
+            RoleBox.Visibility = Visibility.Collapsed;
+            AccountBox.Visibility = Visibility.Visible;
+            AccountName.Text = session.DisplayName;
+            AccountRoleText.Text = session.Role == Models.AccountRole.Collector ? "Collector" : "Producer";
+            SignOutButton.Content = "Sign out";
+            DemoNote.Visibility = Visibility.Collapsed;
+        }
         Loaded += async (_, _) =>
         {
             await LoadRolesAsync();
@@ -90,11 +108,12 @@ public partial class MainWindow : Window
 
     private async Task LoadRolesAsync()
     {
+        if (!_session.IsDemo) return;
         _loadingRoles = true;
         var roles = new List<DemoRole> { new(0, "Producer") };
         try
         {
-            foreach (DataRowView row in await QueryAsync("SELECT collector_id, name FROM collectors ORDER BY name"))
+            foreach (DataRowView row in await QueryAsync("SELECT collector_id, name FROM collectors WHERE demo_key IS NOT NULL ORDER BY name"))
                 roles.Add(new DemoRole((int)row[0], (string)row[1]));
         }
         catch (Exception ex) when (Handled(ex))
@@ -111,7 +130,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private string RoleName => (RoleSelector.SelectedItem as DemoRole)?.Name ?? "Producer";
+    private string RoleName => _session.IsDemo ? (RoleSelector.SelectedItem as DemoRole)?.Name ?? "Producer" : _session.DisplayName;
     private bool IsProducer => _collector == 0;
 
     private async void RoleSelector_Changed(object sender, SelectionChangedEventArgs e)
@@ -136,7 +155,7 @@ public partial class MainWindow : Window
 
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
-        if (!RoleSelector.IsEnabled) await LoadRolesAsync();
+        if (_session.IsDemo && !RoleSelector.IsEnabled) await LoadRolesAsync();
         await ShowPageAsync();
     }
 
@@ -167,12 +186,14 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- Database helpers
 
-    private NpgsqlDataSource Database()
+    private static NpgsqlDataSource Database() => Data.Db.Source;
+
+    private void SignOut_Click(object sender, RoutedEventArgs e)
     {
-        if (_database is not null) return _database;
-        var connection = Data.ConnectionConfig.Resolve()
-            ?? throw new InvalidOperationException(Data.ConnectionConfig.MissingMessage);
-        return _database = NpgsqlDataSource.Create(connection);
+        var signIn = new Views.SignInWindow();
+        Application.Current.MainWindow = signIn;
+        signIn.Show();
+        Close();
     }
 
     private async Task<DataView> QueryAsync(string sql, params object[] values)
@@ -240,7 +261,7 @@ public partial class MainWindow : Window
         finally
         {
             scope.IsEnabled = true;
-            RoleSelector.IsEnabled = RoleSelector.Items.Count > 1;
+            RoleSelector.IsEnabled = _session.IsDemo && RoleSelector.Items.Count > 1;
         }
     }
 
@@ -326,18 +347,18 @@ public partial class MainWindow : Window
         2 => IsProducer ? "Publish recyclable material for local collectors." : "Find material to collect and propose a pickup.",
         3 => "Everything waiting on you or others, in one place.",
         4 => "Verified material recovered through completed pickups.",
-        _ => "Demo role, connection and app information."
+        _ => _session.IsDemo ? "Demo role, connection and app information." : "Your account, connection and app information."
     };
 
     // ---- Dashboard
 
     private async Task<UIElement> BuildDashboardAsync()
     {
-        var stats = (await QueryAsync(StatsSql))[0];
+        var stats = (await QueryAsync(StatsSql, _collector, ListingOwner))[0];
         string todoFilter = IsProducer
             ? "(o.status='Pending' AND NOT l.reserved) OR o.status IN ('Review','Recorded')"
             : "o.status IN ('Scheduled','Collected','Correction','Verified')";
-        var todo = await QueryAsync(WorkflowSql(todoFilter), _collector);
+        var todo = await QueryAsync(WorkflowSql(todoFilter), _collector, ListingOwner);
 
         var root = new StackPanel();
 
@@ -349,7 +370,7 @@ public partial class MainWindow : Window
         DockPanel.SetDock(cta, Dock.Right);
         heroGrid.Children.Add(cta);
         var heroText = new StackPanel();
-        heroText.Children.Add(new TextBlock { Text = IsProducer ? "Welcome back, Producer" : $"Welcome back, {RoleName}", Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold });
+        heroText.Children.Add(new TextBlock { Text = $"Welcome back, {RoleName}", Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold });
         heroText.Children.Add(new TextBlock
         {
             Text = todo.Count == 0 ? "You're all caught up. Nothing needs your action right now."
@@ -420,7 +441,7 @@ public partial class MainWindow : Window
 
     private async Task<UIElement> BuildListingsAsync()
     {
-        var rows = await QueryAsync(ListingsSql);
+        var rows = await QueryAsync(ListingsSql, ListingOwner);
         if (IsProducer)
             return MasterDetail(rows, ListingCard, _ => PublishForm(), "No listings yet",
                 "Publish your first recyclable material with the form on the right.", rebuildOnSelect: false, search: true);
@@ -473,10 +494,10 @@ public partial class MainWindow : Window
         form.Children.Add(Hint("Shown only to the collector you accept. Use a public landmark."));
 
         var publish = Button("Publish listing", () => RunAsync(form, () => SaveAsync("""
-            INSERT INTO waste_listings(material_type,estimated_weight_kg,pickup_area,mode,pickup_instructions)
-            VALUES (@p0,@p1,@p2,@p3,@p4)
+            INSERT INTO waste_listings(material_type,estimated_weight_kg,pickup_area,mode,pickup_instructions,producer_id)
+            VALUES (@p0,@p1,@p2,@p3,@p4,NULLIF(@p5,0))
             """, Required(material), Number(kg, positive: true), Required(area),
-            donation.IsChecked == true ? "Donation" : "Trade", address.Text.Trim()),
+            donation.IsChecked == true ? "Donation" : "Trade", address.Text.Trim(), ListingOwner),
             "Listing published. Collectors can now send offers."));
         publish.Margin = new Thickness(0, 20, 0, 0);
         publish.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -817,12 +838,12 @@ public partial class MainWindow : Window
                     WITH reserved_listing AS (
                         UPDATE waste_listings l SET reserved=true FROM workflow_offers o
                         WHERE o.id=@p0 AND o.listing_id=l.listing_id AND NOT l.reserved
-                          AND o.status='Pending' AND o.scheduled_at > now()
+                          AND o.status='Pending' AND o.scheduled_at > now() AND coalesce(l.producer_id,0)=@p1
                         RETURNING l.listing_id
                     )
                     UPDATE workflow_offers o SET status='Scheduled' FROM reserved_listing r
                     WHERE o.id=@p0 AND o.listing_id=r.listing_id
-                    """, id), "Offer accepted. The pickup is scheduled and the collector can see your meeting point.", id))));
+                    """, id, ListingOwner), "Offer accepted. The pickup is scheduled and the collector can see your meeting point.", id))));
                 actions.Children.Add(Hint("Accepting reserves the listing. Other offers for it can no longer be accepted."));
                 break;
 
@@ -843,13 +864,14 @@ public partial class MainWindow : Window
                         status=CASE WHEN l.mode='Donation' THEN 'Completed' ELSE 'Verified' END,
                         completed_at=CASE WHEN l.mode='Donation' THEN now() END
                     FROM waste_listings l
-                    WHERE o.id=@p0 AND l.listing_id=o.listing_id AND o.status='Review'
-                    """, id), donation ? "Weight confirmed. The donation is complete." : "Weight confirmed. The collector can now record payment.", id))));
+                    WHERE o.id=@p0 AND l.listing_id=o.listing_id AND o.status='Review' AND coalesce(l.producer_id,0)=@p1
+                    """, id, ListingOwner), donation ? "Weight confirmed. The donation is complete." : "Weight confirmed. The collector can now record payment.", id))));
                 var reason = Field(actions, "Something wrong? Describe what to fix");
                 var correct = Button("Request correction", () => RunAsync(actions, () => SaveAsync("""
                     UPDATE workflow_offers SET status='Correction',correction=@p1
-                    WHERE id=@p0 AND status='Review'
-                    """, id, Required(reason)), "Correction requested. The collector will submit a new weight.", id), "DangerButton");
+                    WHERE id=@p0 AND status='Review' AND listing_id IN
+                        (SELECT listing_id FROM waste_listings WHERE coalesce(producer_id,0)=@p2)
+                    """, id, Required(reason), ListingOwner), "Correction requested. The collector will submit a new weight.", id), "DangerButton");
                 correct.Margin = new Thickness(0, 8, 0, 0);
                 actions.Children.Add(correct);
                 break;
@@ -866,8 +888,9 @@ public partial class MainWindow : Window
             case "Recorded":
                 actions.Children.Add(Wide(Button("Acknowledge receipt", () => RunAsync(actions, () => SaveAsync("""
                     UPDATE workflow_offers SET status='Completed',completed_at=now()
-                    WHERE id=@p0 AND status='Recorded'
-                    """, id), "Receipt acknowledged. This pickup is complete.", id))));
+                    WHERE id=@p0 AND status='Recorded' AND listing_id IN
+                        (SELECT listing_id FROM waste_listings WHERE coalesce(producer_id,0)=@p1)
+                    """, id, ListingOwner), "Receipt acknowledged. This pickup is complete.", id))));
                 actions.Children.Add(Hint($"Confirm you received {Rp(row["Measured net"])} with reference {S(row, "Payment reference")}."));
                 break;
         }
@@ -983,7 +1006,7 @@ public partial class MainWindow : Window
 
     private async Task<UIElement> BuildImpactAsync()
     {
-        var rows = await QueryAsync(ImpactSql);
+        var rows = await QueryAsync(ImpactSql, _collector, ListingOwner);
         var root = new StackPanel();
         decimal total = rows.Cast<DataRowView>().Sum(r => Convert.ToDecimal(r["Completed kg"]));
         long pickups = rows.Cast<DataRowView>().Sum(r => Convert.ToInt64(r["Completed pickups"]));
@@ -1036,8 +1059,18 @@ public partial class MainWindow : Window
         var root = new StackPanel { MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
 
         var role = new StackPanel();
-        role.Children.Add(Heading("Demo role", $"You are acting as {RoleName}."));
-        role.Children.Add(Hint("Switch roles with the “Acting as” selector at the top right. Producer publishes material and approves each step; a collector proposes pickups, collects, weighs and pays. Roles are shared on this machine, so this is not a login."));
+        if (_session.IsDemo)
+        {
+            role.Children.Add(Heading("Demo mode", $"You are acting as {RoleName}."));
+            role.Children.Add(Hint("Switch roles with the “Acting as” selector at the top right. Producer publishes material and approves each step; a collector proposes pickups, collects, weighs and pays. Demo roles are shared by everyone, so use “Exit demo” and create an account to keep your own listings."));
+        }
+        else
+        {
+            role.Children.Add(Heading("Your account", $"Signed in as {_session.DisplayName} ({(_session.Role == Models.AccountRole.Collector ? "collector" : "producer")})."));
+            role.Children.Add(Hint(_session.Role == Models.AccountRole.Collector
+                ? "You can find material from every producer, propose pickups, collect, weigh and pay."
+                : "Only you see your listings and approve their pickups. Collectors see the material, weight, mode and area."));
+        }
         root.Children.Add(Card(role));
         root.Children.Add(Spacer(14));
 
@@ -1458,10 +1491,4 @@ public partial class MainWindow : Window
 
     private static string When(object? value) => value is DateTime time
         ? time.ToString("ddd d MMM yyyy, HH:mm", Inv) + " WIB" : "—";
-
-    protected override void OnClosed(EventArgs e)
-    {
-        _database?.Dispose();
-        base.OnClosed(e);
-    }
 }

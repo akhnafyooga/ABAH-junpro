@@ -31,10 +31,10 @@
                 </StackPanel>
 
                 <!-- Footer -->
-                <Border DockPanel.Dock="Bottom" Background="#14FFFFFF" CornerRadius="10" Padding="12,10">
+                <Border x:Name="DemoNote" DockPanel.Dock="Bottom" Background="#14FFFFFF" CornerRadius="10" Padding="12,10">
                     <StackPanel>
                         <TextBlock Text="DEMO MODE" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5" FontWeight="SemiBold" />
-                        <TextBlock Text="Roles are shared on this machine. Use public places and synthetic data."
+                        <TextBlock Text="Demo roles are shared by everyone. Use public places and synthetic data."
                                    Foreground="{StaticResource SidebarTextBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0" />
                     </StackPanel>
                 </Border>
@@ -85,7 +85,7 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="⟳  Refresh" Style="{StaticResource GhostButton}" Click="Refresh_Click"
                                 Margin="0,0,12,0" ToolTip="Reload the latest data from the database" />
-                        <Border Background="{StaticResource Green050Brush}" BorderBrush="{StaticResource Green100Brush}"
+                        <Border x:Name="RoleBox" Background="{StaticResource Green050Brush}" BorderBrush="{StaticResource Green100Brush}"
                                 BorderThickness="1" CornerRadius="10" Padding="12,5">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Acting as" Foreground="{StaticResource MutedBrush}" FontSize="12"
@@ -95,6 +95,15 @@
                                           SelectedValuePath="Id" SelectionChanged="RoleSelector_Changed" />
                             </StackPanel>
                         </Border>
+                        <Border x:Name="AccountBox" Visibility="Collapsed" Background="{StaticResource Green050Brush}"
+                                BorderBrush="{StaticResource Green100Brush}" BorderThickness="1" CornerRadius="10" Padding="14,6">
+                            <StackPanel>
+                                <TextBlock x:Name="AccountName" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                <TextBlock x:Name="AccountRoleText" FontSize="11.5" Foreground="{StaticResource MutedBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="SignOutButton" Content="Exit demo" Style="{StaticResource GhostButton}" Click="SignOut_Click"
+                                Margin="8,0,0,0" ToolTip="Back to the sign-in screen" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="PageTitle" FontSize="24" FontWeight="Bold" Foreground="{StaticResource InkBrush}" />
