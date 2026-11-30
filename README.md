@@ -437,11 +437,11 @@ ABAH is a classroom MVP. These limits are known and documented on purpose:
 
 ## Team
 
-| Member | Role | Main work (from the commit history) |
+| Member | Role | Main work |
 | --- | --- | --- |
-| Akhnaf Fawzan Yogatrisna | Lead developer and architecture | Design docs and class diagram code, Module 8 offers on PostgreSQL, pickup workflow, area lookup, Supabase release, sign-up |
-| Akmal Rafli Fauzan | App foundation and QA | Original WPF project and dashboard (MVVM, converters, theme), contribution guide, pickup-instruction query fix, black-box test run |
-| Rafi Busthami | Frontend and presentation | Dashboard in English, frontend tech stack docs, dashboard pull request review, user flow and demo in the presentation |
+| Akhnaf Fawzan Yogatrisna | Project lead and frontend | Architecture and design docs, WPF pages and pickup flow, area lookup, release |
+| Rafi Busthami | Backend and database | PostgreSQL schema, workflow SQL and state rules, Supabase setup, accounts |
+| Akmal Rafli Fauzan | App foundation and QA | WPF project and dashboard (MVVM, theme), contribution guide, black-box testing |
 
 Work happens on feature branches named after their owner (for example `feature/dashboard.rafi`,
 `feature/be.akmal`, `feature/module-8-offers.akhnaf`) with pull requests into `main`.
