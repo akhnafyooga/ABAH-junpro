@@ -1,6 +1,6 @@
 # ABAH class presentation: presenter script
 
-Junior Project IUP, Group 3. Twelve slides, 9:50 without Q&A. The slides and these notes live in the Figma
+Junior Project IUP, Group 3. Thirteen slides, 9:50 without Q&A. The slides and these notes live in the Figma
 file, page *ABAH - Class presentation*; the speaker notes under each slide match this script word for word.
 
 ## How the talk works
@@ -10,7 +10,7 @@ file, page *ABAH - Class presentation*; the speaker notes under each slide match
   speaker points back to this box, so the audience never loses the thread.
 - **Three voices, one mind.** Akhnaf explains *why* and *what the user sees*. Rafi explains *how it is built
   underneath*. Akmal proves *that it cannot go wrong and that it works*. Each speaker ends by handing over.
-- **Pace.** About 110 to 125 words a minute. If you run long, cut the sentence marked *(cut if late)*.
+- **Pace.** About 110 to 125 words a minute. If you run long, say only the three column titles on slide 12.
 
 | # | Slide | Speaker | Time | Requirement |
 | --- | --- | --- | --- | --- |
@@ -21,12 +21,13 @@ file, page *ABAH - Class presentation*; the speaker notes under each slide match
 | 05 | Task distribution | Akhnaf | 0:40 | 2. Task distribution |
 | 06 | Tech stack | Rafi | 0:50 | 3. Tech stack |
 | 07 | ERD | Rafi | 1:00 | 4. ERD |
-| 08 | Use case diagram | Rafi | 1:00 | 4. Use case diagram |
-| 09 | OOP implementation | Akmal | 1:10 | 5. OOP implementation |
-| 10 | Testing | Akmal | 1:10 | 6. Application testing |
+| 08 | Use case diagram | Rafi | 0:50 | 4. Use case diagram |
+| 09 | OOP implementation | Akmal | 1:00 | 5. OOP implementation |
+| 10 | Testing | Akmal | 1:00 | 6. Application testing |
 | 11 | Demo accounts | Akmal | 0:30 | 7. Demo accounts |
-| 12 | Try it | Rafi | 0:30 | |
-| | **Total** | Akhnaf 3:40 · Rafi 3:20 · Akmal 2:50 | **9:50** | |
+| 12 | Room for improvement | Akmal | 0:30 | |
+| 13 | Try it | Rafi | 0:30 | |
+| | **Total** | Akhnaf 3:40 · Rafi 3:10 · Akmal 3:00 | **9:50** | |
 
 ## Script
 
@@ -99,48 +100,54 @@ Open-Meteo. Tap "62.5 MB" when you say it.
 > row. The app reaches accounts only through three database functions, so even our own app cannot read a password
 > hash.
 
-### 08 · Use case diagram (Rafi, 1:00)
-**Cue:** left column for the producer, right column for the collector, then the dashed «include» and «extend»,
-then the shared row along the bottom.
+### 08 · Use case diagram (Rafi, 0:50)
+**Cue:** left column for the producer, right column for the collector, then the dashed «include» and «extend».
 
 > This is the same journey as a use case diagram. Both actors start by signing up or signing in. The producer, on
-> the left, publishes a listing, which always includes looking up the area through Open-Meteo, accepts an offer,
-> confirms the weight or requests a correction, and acknowledges receipt. The collector, on the right, browses
-> listings, sends an offer, marks it collected, submits the weight and photo, and records the payment. Complete as
-> donation extends Confirm weight. Both share Activity and Impact and, in the demo, switching roles. Akmal will show
-> you how the code makes sure none of this goes wrong.
+> the left, publishes a listing, which includes looking up the area through Open-Meteo, accepts an offer, confirms
+> the weight or requests a correction, and acknowledges receipt. The collector, on the right, browses, sends an
+> offer, marks it collected, submits the weight and photo, and records the payment. Complete as donation extends
+> Confirm weight. Akmal will show how the code makes sure none of this goes wrong.
 
-### 09 · OOP implementation (Akmal, 1:10)
+### 09 · OOP implementation (Akmal, 1:00)
 **Cue:** point at the highlighted four `if` lines while you list the checks, then at `internal Offer(...)`.
 
-> Thanks. Remember the 4,000 rupiah offer on our box? In our code, that offer can only exist because CreateOffer
-> accepted it. It is the only way to get an Offer, and it checks four things: a real collector, a positive price
-> with at most two decimals, a fee between zero and the price, and a pickup time in the future. The Offer
-> constructor is internal, so nothing can skip those checks. That is encapsulation. The new Session class works the
-> same way: its constructor is private, so a session only comes from Demo or ForAccount, which check the role. For
-> inheritance, ObservableObject is the abstract base of our view models. For polymorphism, three converters share
-> one IValueConverter interface, and DemoRole overrides ToString for screen readers.
+> Thanks. Remember the 4,000 rupiah offer on our box? It can only exist because CreateOffer accepted it. That is
+> the only way to get an Offer, and it checks four things: a real collector, a positive price with at most two
+> decimals, a fee between zero and the price, and a pickup time in the future. The Offer constructor is internal,
+> so nothing can skip those checks. That is encapsulation, and Session works the same way: its constructor is
+> private, so a session only comes from Demo or ForAccount. For inheritance, our view models extend the abstract
+> ObservableObject. For polymorphism, three converters share one IValueConverter interface, and DemoRole overrides
+> ToString.
 
-### 10 · Testing (Akmal, 1:10)
+### 10 · Testing (Akmal, 1:00)
 **Cue:** say "8 / 8" pointing at the mint card, then run down the right card row by row.
 **They must remember:** these are results on the release they will download, not on a lab copy.
 
-> So does it work? These are the results on the release we hand in, v1.1.0. All eight pages load, for both the
-> producer and the collector, on the real hosted database. We test the app's real SQL against a real PostgreSQL,
-> with no mocks, and 26 of 26 checks pass. The payout for our box comes out at exactly 43,800 rupiah. Two accepts
-> at the same moment give one pickup. The app's login is blocked from four of four forbidden actions, like deleting
-> rows or dropping a table. 12 of 12 account checks pass, and the release EXE connects from an empty folder. I also
-> ran the full Trade flow by hand: 11 of 11, with a screenshot for every step. *(cut if late:)* The line at the
-> bottom is what we have not built yet.
+> So does it work? These are the results on the release we hand in, v1.1.0. All eight pages load for both roles
+> on the real hosted database. We test the app's real SQL against a real PostgreSQL, with no mocks, and 22 of 22 workflow
+> checks pass. The payout for our box comes out at exactly 43,800 rupiah. Two accepts at the same moment give one
+> pickup. The app's login is blocked from four of four forbidden actions, like deleting rows. 12 of 12 account
+> checks pass, and the release EXE connects from an empty folder. And I ran the full Trade flow by hand: 11 of 11,
+> with a screenshot for every step.
 
 ### 11 · Demo accounts (Akmal, 0:30)
 **Cue:** point at "Try the demo, then Acting as" on both cards.
 
 > You can sign up, but you do not need to. Press Try the demo: no username, no password. Acting as, at the top
 > right, switches between the demo producer and Melati Waste Bank, so one person can play both sides of our box's
-> journey. With real accounts, a producer only ever sees their own listings. Rafi?
+> journey. With real accounts, a producer only ever sees their own listings.
 
-### 12 · Try it (Rafi, 0:30)
+### 12 · Room for improvement (Akmal, 0:30)
+**Cue:** one column at a time, reading only the bold item names; do not read the grey lines.
+**They must remember:** we know exactly what is missing, and each item comes from our own testing.
+
+> Testing also showed us what is missing. For security: an API, so the database login no longer ships in the
+> EXE, rules per user, and password reset. For the workflow: cancel and decline, a correction history, and rules
+> inside the database. And to scale: photos in storage, a mobile app for collectors, and real payments. Rafi will
+> close.
+
+### 13 · Try it (Rafi, 0:30)
 **Cue:** hold for the QR code, then point at "Our box's receipt" and finish on the waste bank sign.
 
 > Scan the code, download the ZIP and double-click ABAH.exe. The README has a 15-minute instructor guide with the
@@ -162,8 +169,9 @@ Answer as the owner of the area. If unsure, hand it over: "Rafi built that part.
 | Why Supabase? | Rafi | It is hosted PostgreSQL with TLS, so the lecturer installs nothing, and we keep using plain SQL through Npgsql. |
 | What happens if Open-Meteo is down? | Rafi | The producer types the area by hand and can still publish. |
 | Where is inheritance really used? | Akmal | ObservableObject is an abstract base class that implements INotifyPropertyChanged; DashboardViewModel inherits it. MainWindow and SignInWindow extend WPF's Window. |
-| How did you test without mocking? | Akmal | We ran the app's exact SQL against a real PostgreSQL 16 database, then ran the release EXE against the hosted database, plus a manual black-box run with screenshots in docs/testing. |
-| What is not finished? | Akmal | Cancelling or declining an offer, keeping a history of corrections, password reset, and database CHECK constraints. They are listed in the README. |
+| How did you test without mocking? | Akmal | We ran the app's exact SQL, as the app's own login, against a real PostgreSQL database (tests/ABAH.SqlChecks), then ran the release EXE against the hosted database, plus a manual black-box run with screenshots in docs/testing. |
+| What is not finished? | Akmal | Go back to slide 12. The most important is an API between the app and the database; then cancel and decline, a correction history, password reset and CHECK constraints. All of it is in the README under Room for improvement. |
+| What would you build first? | Rafi | The API, because it removes the database login from the EXE and lets every rule be checked on the server and per user. |
 
 ## Sources for the figures on slide 2
 
