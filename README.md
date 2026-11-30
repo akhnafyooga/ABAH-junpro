@@ -83,7 +83,9 @@ payment are agreed informally, so disputes are common and nobody can measure the
 5. The sign-in screen opens. Click **Try the demo**, or **Create account** to use your own. The first launch
    can take a few seconds while the app unpacks itself.
 
-The ZIP also contains this README and the `docs` folder. `ABAH.exe` is the only file needed to run.
+The ZIP holds four files: `ABAH.exe` (the only one needed to run), `ABAH-Demo.mp4` (a 2:41 screen recording of
+the app), `ABAH-Presentation.pdf` (the 13-slide class presentation) and a short `README.md` with the quick-start
+guide and demo accounts.
 
 ---
 
@@ -178,6 +180,8 @@ The black-box sheet has one row per case, with expected results and space for ac
 | 7 | Design and OOP model | [`docs/ABAH-Release-Design.md`](docs/ABAH-Release-Design.md), [`docs/ABAH-Project-Background.md`](docs/ABAH-Project-Background.md) | Read alongside the code |
 | 8 | Black-box test results | [`docs/Module-10-Black-Box.md`](docs/Module-10-Black-Box.md) | Fill in actual results and evidence |
 | 9 | Submission record | [`docs/Module-10-MVP.md`](docs/Module-10-MVP.md) | Links to every item above |
+| 10 | Demo video | [`presentation/ABAH-Demo.mp4`](presentation/ABAH-Demo.mp4), also in the release ZIP | 2:41, from sign-in to a completed pickup |
+| 11 | Presentation | [`presentation/ABAH-Presentation.pdf`](presentation/ABAH-Presentation.pdf), also in the release ZIP; [script](presentation/presenter-script.md) | 13 slides, 9:50 with the script |
 
 ---
 
@@ -357,7 +361,8 @@ Each area has its own detailed README. Start here, then follow the link for your
 | [`scripts/Publish-ABAH.ps1`](scripts/Publish-ABAH.ps1) | Builds the single-file `ABAH.exe` and the release ZIP |
 | [`docs/engineering/`](docs/engineering) | The three detailed engineering READMEs |
 | [`docs/`](docs) | Release design, project background, black-box sheet with QA screenshots, submission record |
-| [`presentation/`](presentation) | The class presentation script (the slides are in Figma) |
+| [`presentation/`](presentation) | The presentation as a PDF, its speaker script, and the demo video |
+| [`scripts/bundle/README.md`](scripts/bundle/README.md) | The short guide that goes into the release ZIP |
 | [`ABAH.sln`](ABAH.sln) | Solution with the app and the SQL checks |
 
 ---
