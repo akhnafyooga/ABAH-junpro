@@ -198,18 +198,18 @@ Melati Waste Bank. The database login is built into the EXE and never shown.
 | --- | --- | --- | --- |
 | 01 | Title | 0:20 | Akhnaf |
 | 02 | Introduction | 1:00 | Akhnaf |
-| 03 | How we use it (8 steps) | 1:00 | Rafi |
-| 04 | One pickup, one page | 0:40 | Rafi |
+| 03 | How we use it (8 steps) | 1:00 | Akhnaf |
+| 04 | One pickup, one page | 0:40 | Akhnaf |
 | 05 | Task distribution | 0:40 | Akhnaf |
-| 06 | Tech stack | 0:50 | Akmal |
-| 07 | ERD | 1:00 | Akhnaf |
+| 06 | Tech stack | 0:50 | Rafi |
+| 07 | ERD | 1:00 | Rafi |
 | 08 | Use case diagram | 1:00 | Rafi |
 | 09 | OOP implementation | 1:10 | Akmal |
 | 10 | Testing | 1:10 | Akmal |
-| 11 | Demo accounts | 0:30 | Rafi |
+| 11 | Demo accounts | 0:30 | Akmal |
 | 12 | Try it | 0:20 | Rafi |
 
-**[TEAM]** swap speakers as you like, but keep the times. If there is a live demo, take it from slide 03 and
+Each person presents their own area: Akhnaf 3:40 (product and frontend), Rafi 3:10 (backend and database), Akmal 2:50 (OOP, testing and accounts). **[TEAM]** swap speakers as you like, but keep the times. If there is a live demo, take it from slide 03 and
 keep it under 1:00.
 
 **01 · Title (dark slide)**
