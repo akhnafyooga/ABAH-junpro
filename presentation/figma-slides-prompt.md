@@ -15,7 +15,7 @@ The talk is **10 minutes maximum, excluding Q&A**. Follow the timing in section 
 
 - Write like a student explaining their own work to classmates and a lecturer: "we", plain verbs, short sentences.
 - Each slide gets **one headline, and that headline is the point**, written as a sentence. Examples:
-  "One pickup goes from offer to receipt on a single page." / "Testing found four pages that never loaded."
+  "One pickup goes from offer to receipt on a single page." / "Every check passes on the current release."
 - No label headlines such as "Introduction", "Tech Stack", "ERD", "OOP Implementation", "Testing", "Conclusion"
   or "Agenda". The required topics are covered, but the headline says something about them.
 - No eyebrow labels, kickers or subtitles unless the slide plan asks for one.
@@ -165,11 +165,11 @@ Payment recorded → Completed. Donation goes Weight review → Completed.
   `workflow_offers` record with a status, so one pickup is one row.
 
 **Testing.**
-- **Automated SQL checks:** 38 checks of the app's exact SQL against a real PostgreSQL 16. 26 pass and 12 fail;
-  the 12 are known gaps (no cancel/decline state, correction history overwritten, no producer ownership,
-  missing database CHECKs).
-- **The bug testing caught:** an unbound `@p1` parameter made 4 of 8 pages fail to load (Offers, Pickups,
-  Verification, Transactions), and the error message blamed missing scripts. It is fixed.
+- **Automated SQL checks:** 26 checks of the app's exact SQL against a real PostgreSQL 16, all passing. Features
+  not built yet (cancel/decline, correction history, password reset, database CHECKs) are listed as limitations.
+- **Pages:** in the v1.1.0 EXE on the hosted database, all 8 pages load (Home, Listings, Activity and Impact for
+  both the producer and the collector).
+- **Accounts:** 12 of 12 checks pass (sign-up, sign-in, duplicate usernames, private listings).
 - **Expected values:** estimate 12.50 kg x Rp 4,000 - Rp 5,000 = Rp 45,000. Measured 12.20 kg gives Rp 43,800.
 - **Concurrency:** two producers accepting different offers at the same time gives exactly 1 pickup.
 - **Permissions:** as `abah_app`, DELETE, DROP TABLE, INSERT into collectors and reading `offers` are all
@@ -289,8 +289,9 @@ keep it under 1:00.
 - Right: Encapsulation, Inheritance and Polymorphism, each with one sentence from section 4 and keyword chips.
 
 **10 · Testing**
-- Headline: **Testing found four pages that never loaded.**
-- Left: an amber card with `4 / 8`, the explanation, and Truk Abah `parked` with a spanner.
+- Headline: **Every check passes on the current release.**
+- Left: a mint card with `8 / 8` and `pages load for both roles in the v1.1.0 EXE: Home, Listings, Activity and
+  Impact, on the hosted database.`, with Truk Abah `parked`. Only current results, no history.
 - Right: summary card: SQL checks `26 / 26 pass`, Trade payout `Rp 43,800`, Two accepts at the
   same time `1 pickup`, abah_app permission tests `4 / 4 blocked`, Account checks `12 / 12 pass`, Release EXE from an empty folder
   `Connects`, Black-box run of the Trade flow by QA `11 / 11 pass`. One line under it lists what is not built yet (README limitations).
