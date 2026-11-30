@@ -22,12 +22,12 @@ public partial class MainWindow
 
     private void AddAreaLookup(Panel parent, TextBox area)
     {
-        var choices = new ComboBox { DisplayMemberPath = "Label", Width = 450, MinHeight = 38, MaxDropDownHeight = 320,
-            Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 8, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        var choices = new ComboBox { DisplayMemberPath = "Label", MinHeight = 34, MaxDropDownHeight = 320,
+            Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 8, 0, 0), FontSize = 13,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
         var note = Label(parent, "Search by public place name only. You can also enter the pickup area manually.");
         Button? search = null;
-        search = AddButton(parent, "Find pickup area", async () =>
+        search = AddButton(parent, "⌕  Find pickup area", async () =>
         {
             var query = area.Text.Trim();
             choices.ItemsSource = null;
@@ -67,8 +67,8 @@ public partial class MainWindow
                 note.Text = "Location lookup is unavailable. You can still enter the pickup area manually.";
             }
             finally { search!.IsEnabled = true; }
-        });
-        var map = AddButton(parent, "Preview selected area on map", () =>
+        }, "SecondaryButton");
+        var map = AddButton(parent, "Preview area on map", () =>
         {
             if (choices.SelectedItem is Place place)
             {
@@ -84,7 +84,7 @@ public partial class MainWindow
                 }
             }
             return Task.CompletedTask;
-        });
+        }, "GhostButton");
         map.Visibility = Visibility.Collapsed;
         choices.SelectionChanged += (_, _) =>
         {
