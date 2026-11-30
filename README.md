@@ -28,13 +28,15 @@ app connects over the internet to the team's hosted PostgreSQL database on Supab
 6. [Pickup lifecycle](#pickup-lifecycle)
 7. [Architecture](#architecture)
 8. [Database](#database)
-9. [Project structure](#project-structure)
-10. [Maintainer guide](#maintainer-guide)
-11. [Troubleshooting](#troubleshooting)
-12. [Security and known limitations](#security-and-known-limitations)
-13. [Room for improvement](#room-for-improvement)
-14. [Team](#team)
-15. [Credits](#credits)
+9. [Engineering documentation](#engineering-documentation)
+10. [Where it is in the code](#where-it-is-in-the-code)
+11. [Repository layout](#repository-layout)
+12. [Maintainer guide](#maintainer-guide)
+13. [Troubleshooting](#troubleshooting)
+14. [Security and known limitations](#security-and-known-limitations)
+15. [Room for improvement](#room-for-improvement)
+16. [Team](#team)
+17. [Credits](#credits)
 
 ---
 
@@ -156,7 +158,7 @@ Take a new Trade pickup to **Weight review**. As Producer, type a reason such as
 | Database integration | Hosted PostgreSQL on Supabase via Npgsql. Data persists across restarts and computers. |
 | External web API | Pickup area lookup (Open-Meteo Geocoding) and map preview (OpenStreetMap) on **My listings** |
 | OOP and domain model | [Release design](docs/ABAH-Release-Design.md), [class diagram background](docs/ABAH-Project-Background.md), [`WasteListing` offer model](src/ABAH.Desktop/Models/WasteListing.cs) |
-| Testing | [Black-box test sheet](docs/Module-10-Black-Box.md) |
+| Testing | [SQL checks](tests/ABAH.SqlChecks) (38 / 38 pass), [black-box test sheet](docs/Module-10-Black-Box.md), [testing and QA](docs/engineering/quality/README.md) |
 | Consistency rules | One pickup per listing (unique index plus a transactional accept), positive weights, no negative payouts |
 
 The black-box sheet has one row per case, with expected results and space for actual results.
@@ -314,26 +316,49 @@ embedded login can't list users or read password hashes.
 
 ---
 
-## Project structure
+## Engineering documentation
 
-```
-ABAH-junpro/
-├── README.md                     this guide
-├── ABAH.sln                      solution (WPF app)
-├── src/ABAH.Desktop/             the application
-│   ├── MainWindow.xaml(.cs)      pages and workflow UI
-│   ├── MainWindow.Geocoding.cs   Open-Meteo place search
-│   ├── Views/SignInWindow.xaml   sign-in, sign-up and demo entry
-│   ├── Data/AccountService.cs    password hashing and account calls
-│   ├── Data/ConnectionConfig.cs  database login lookup
-│   ├── Models/                   WasteListing (OOP offer model), Session (who is signed in)
-│   ├── Styles/Theme.xaml         colours, buttons, inputs
-│   └── ABAH.Desktop.csproj
-├── database/supabase_setup.sql   one-time database setup (tables, demo data, role, RLS, accounts)
-├── scripts/Publish-ABAH.ps1      builds ABAH.exe and the release ZIP
-├── docs/                         design, background, black-box sheet and QA screenshots, submission record
-└── presentation/                 class presentation script (the slides are in Figma)
-```
+Each area has its own detailed README. Start here, then follow the link for your area.
+
+| Area | Owner and role | What the README covers | Read |
+| --- | --- | --- | --- |
+| **Frontend and user flow** | Akhnaf · Project lead and frontend | Why a desktop app, every screen, how the pickup page decides whose turn it is, forms and validation, the Open-Meteo area lookup, the design system, accessibility, running the client | [docs/engineering/frontend](docs/engineering/frontend/README.md) |
+| **Backend and database** | Rafi · Backend and database | The schema, the pickup state machine, guarded updates, one pickup per listing under concurrency, ownership scoping, accounts and PBKDF2 passwords, the `abah_app` role and RLS, the connection, operating Supabase | [docs/engineering/backend](docs/engineering/backend/README.md) |
+| **App foundation, testing and QA** | Akmal · App foundation and QA | The WPF foundation (MVVM base, converters, theme), the test strategy, the SQL checks and how to run them, the black-box sheet, the release check, the gaps the tests report | [docs/engineering/quality](docs/engineering/quality/README.md) |
+
+---
+
+## Where it is in the code
+
+| Claim | Code | Verified by |
+| --- | --- | --- |
+| One pickup is one row, and its status carries the whole lifecycle | [`database/supabase_setup.sql`](database/supabase_setup.sql) (`workflow_offers`) | [SQL checks](tests/ABAH.SqlChecks/Program.cs), *Workflow SQL*: the full Trade flow ends in Completed |
+| Two accepts at the same moment still give one pickup | `Accept` in `AddActions` ([`MainWindow.xaml.cs`](src/ABAH.Desktop/MainWindow.xaml.cs)) and the `workflow_one_pickup` index | SQL checks: *two accepts at the same moment schedule exactly one pickup* |
+| A fee above the value and a negative payout are refused | `OfferForm` and `AddWeightForm` in [`MainWindow.xaml.cs`](src/ABAH.Desktop/MainWindow.xaml.cs) | SQL checks: *a fee above the estimated value is refused*, *a weight that would make the payout negative is refused* |
+| The payout is exact: 12.20 kg × Rp 4,000 − Rp 5,000 = Rp 43,800 | Decimal SQL in `WorkflowSql` and `AddWeightForm` | SQL checks: *measured payout is Rp 43,800*; [black-box run 1](docs/Module-10-Black-Box.md#run-1-trade-flow), check 8 |
+| The meeting point stays hidden until the offer is accepted | `WorkflowSql` (`CASE WHEN o.status <> 'Pending'`) | SQL checks: *hidden while Pending*, *visible after acceptance*; black-box run 1, checks 3 and 6 |
+| A producer sees and approves only their own listings | `Scope`, `ListingsSql` and the owner guards in `AddActions` | SQL checks, *Accounts*: *the owner sees only their own listings*, *another producer cannot accept the owner's offer* |
+| Passwords are hashed and the app login cannot read them | [`Data/AccountService.cs`](src/ABAH.Desktop/Data/AccountService.cs), `abah_sign_up` / `abah_sign_in` in [`supabase_setup.sql`](database/supabase_setup.sql) | SQL checks, *Accounts* (12) and *abah_app permissions*: *cannot read the accounts table* |
+| The login inside the EXE cannot delete or change tables | Grants and RLS in [`supabase_setup.sql`](database/supabase_setup.sql) | SQL checks, *abah_app permissions* (4) |
+| An invalid offer cannot be created | `WasteListing.CreateOffer` and the internal `Offer` constructor in [`Models/WasteListing.cs`](src/ABAH.Desktop/Models/WasteListing.cs) | The compiler: nothing outside the class can call the constructor |
+| A session is either a validated account or the demo | `Session.Demo()` and `Session.ForAccount(...)` in [`Models/Account.cs`](src/ABAH.Desktop/Models/Account.cs) | The compiler: the constructor is private |
+| The release runs with nothing installed and always uses TLS | [`Data/ConnectionConfig.cs`](src/ABAH.Desktop/Data/ConnectionConfig.cs), [`scripts/Publish-ABAH.ps1`](scripts/Publish-ABAH.ps1) | Release check from an empty folder (BB01, Pass) |
+| Pickup areas are real Indonesian places, with a manual fallback | `AddAreaLookup` in [`MainWindow.Geocoding.cs`](src/ABAH.Desktop/MainWindow.Geocoding.cs) | Black-box run 1, check 2 |
+
+---
+
+## Repository layout
+
+| Path | What |
+| --- | --- |
+| [`src/ABAH.Desktop/`](src/ABAH.Desktop) | The WPF app: `MainWindow` (pages and pickup flow), `MainWindow.Geocoding` (area lookup), `Views/` (sign-in), `Data/` (connection, accounts), `Models/` (WasteListing, Session), `Styles/Theme.xaml` |
+| [`tests/ABAH.SqlChecks/`](tests/ABAH.SqlChecks) | The app's SQL run as `abah_app` against a real PostgreSQL: workflow, permissions, accounts |
+| [`database/supabase_setup.sql`](database/supabase_setup.sql) | The whole schema, demo data, `abah_app` role, RLS and account functions; safe to re-run |
+| [`scripts/Publish-ABAH.ps1`](scripts/Publish-ABAH.ps1) | Builds the single-file `ABAH.exe` and the release ZIP |
+| [`docs/engineering/`](docs/engineering) | The three detailed engineering READMEs |
+| [`docs/`](docs) | Release design, project background, black-box sheet with QA screenshots, submission record |
+| [`presentation/`](presentation) | The class presentation script (the slides are in Figma) |
+| [`ABAH.sln`](ABAH.sln) | Solution with the app and the SQL checks |
 
 ---
 

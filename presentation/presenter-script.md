@@ -125,7 +125,7 @@ Open-Meteo. Tap "62.5 MB" when you say it.
 **They must remember:** these are results on the release they will download, not on a lab copy.
 
 > So does it work? These are the results on the release we hand in, v1.1.0. All eight pages load for both roles
-> on the real hosted database. We test the app's real SQL against a real PostgreSQL, with no mocks, and 26 of 26
+> on the real hosted database. We test the app's real SQL against a real PostgreSQL, with no mocks, and 22 of 22 workflow
 > checks pass. The payout for our box comes out at exactly 43,800 rupiah. Two accepts at the same moment give one
 > pickup. The app's login is blocked from four of four forbidden actions, like deleting rows. 12 of 12 account
 > checks pass, and the release EXE connects from an empty folder. And I ran the full Trade flow by hand: 11 of 11,
@@ -142,10 +142,10 @@ Open-Meteo. Tap "62.5 MB" when you say it.
 **Cue:** one column at a time, reading only the bold item names; do not read the grey lines.
 **They must remember:** we know exactly what is missing, and each item comes from our own testing.
 
-> Testing also showed us what is missing, so this is what we would build next. Safer: an API, so the database
-> login no longer ships in the EXE, rules per signed-in user, and password reset. Fairer: cancel and decline, a
-> full correction history, and rules inside the database. Bigger: photos in storage, a mobile app for collectors,
-> and real payments. Rafi will close.
+> Testing also showed us what is missing. For security: an API, so the database login no longer ships in the
+> EXE, rules per user, and password reset. For the workflow: cancel and decline, a correction history, and rules
+> inside the database. And to scale: photos in storage, a mobile app for collectors, and real payments. Rafi will
+> close.
 
 ### 13 · Try it (Rafi, 0:30)
 **Cue:** hold for the QR code, then point at "Our box's receipt" and finish on the waste bank sign.
@@ -169,7 +169,7 @@ Answer as the owner of the area. If unsure, hand it over: "Rafi built that part.
 | Why Supabase? | Rafi | It is hosted PostgreSQL with TLS, so the lecturer installs nothing, and we keep using plain SQL through Npgsql. |
 | What happens if Open-Meteo is down? | Rafi | The producer types the area by hand and can still publish. |
 | Where is inheritance really used? | Akmal | ObservableObject is an abstract base class that implements INotifyPropertyChanged; DashboardViewModel inherits it. MainWindow and SignInWindow extend WPF's Window. |
-| How did you test without mocking? | Akmal | We ran the app's exact SQL against a real PostgreSQL 16 database, then ran the release EXE against the hosted database, plus a manual black-box run with screenshots in docs/testing. |
+| How did you test without mocking? | Akmal | We ran the app's exact SQL, as the app's own login, against a real PostgreSQL database (tests/ABAH.SqlChecks), then ran the release EXE against the hosted database, plus a manual black-box run with screenshots in docs/testing. |
 | What is not finished? | Akmal | Go back to slide 12. The most important is an API between the app and the database; then cancel and decline, a correction history, password reset and CHECK constraints. All of it is in the README under Room for improvement. |
 | What would you build first? | Rafi | The API, because it removes the database login from the EXE and lets every rule be checked on the server and per user. |
 
