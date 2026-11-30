@@ -17,7 +17,15 @@ app connects over the internet to the team's hosted PostgreSQL database on Supab
 | Build, set up the database or publish a release | [Maintainer guide](#maintainer-guide) |
 
 ---
+## Team
 
+| Member | Role | Main work |
+| --- | --- | --- |
+| Akhnaf Fawzan Yogatrisna - 536720 | Project lead and frontend | Architecture and design docs, WPF pages and pickup flow, area lookup, release |
+| Rafi Busthami - 532760 | Backend and database | PostgreSQL schema, workflow SQL and state rules, Supabase setup, accounts |
+| Akmal Rafli Fauzan - 533033 | App foundation and QA | WPF project and dashboard (MVVM, theme), contribution guide, black-box testing |
+
+---
 ## Contents
 
 1. [About ABAH](#about-abah)
@@ -480,15 +488,6 @@ limitations above or something our testing showed.
 | Scale | Payments through a licensed gateway | The payout would be paid and confirmed in the app instead of a reference typed by hand. |
 
 ---
-
-## Team
-
-| Member | Role | Main work |
-| --- | --- | --- |
-| Akhnaf Fawzan Yogatrisna | Project lead and frontend | Architecture and design docs, WPF pages and pickup flow, area lookup, release |
-| Rafi Busthami | Backend and database | PostgreSQL schema, workflow SQL and state rules, Supabase setup, accounts |
-| Akmal Rafli Fauzan | App foundation and QA | WPF project and dashboard (MVVM, theme), contribution guide, black-box testing |
-
 Work happens on feature branches named after their owner (for example `feature/dashboard.rafi`,
 `feature/be.akmal`, `feature/module-8-offers.akhnaf`) with pull requests into `main`.
 
