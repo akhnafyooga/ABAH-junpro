@@ -32,8 +32,9 @@ app connects over the internet to the team's hosted PostgreSQL database on Supab
 10. [Maintainer guide](#maintainer-guide)
 11. [Troubleshooting](#troubleshooting)
 12. [Security and known limitations](#security-and-known-limitations)
-13. [Team](#team)
-14. [Credits](#credits)
+13. [Room for improvement](#room-for-improvement)
+14. [Team](#team)
+15. [Credits](#credits)
 
 ---
 
@@ -428,6 +429,25 @@ ABAH is a classroom MVP. These limits are known and documented on purpose:
 - **Correction history is not kept.** A corrected weight replaces the earlier one.
 - **Scale photos are stored in the database** (up to 5 MB each). Supabase Storage would scale better.
 - **Payments happen outside ABAH.** Only the reference is stored.
+
+---
+
+## Room for improvement
+
+What we would build next, grouped the same way as in our presentation. Each item answers one of the
+limitations above or something our testing showed.
+
+| Area | Improvement | Why |
+| --- | --- | --- |
+| Security and accounts | An API between the app and the database | The database login would no longer ship inside the EXE, and every rule would be checked on the server. |
+| Security and accounts | Database rules per signed-in user | Row-level security tied to the account, instead of ownership checks in the app's SQL. |
+| Security and accounts | Password reset and email verification | Real accounts need a way back in and proof of the owner. |
+| Pickup workflow | Cancel, decline and withdraw | A stalled pickup would release its listing, and losing offers would be closed instead of staying *Pending*. |
+| Pickup workflow | A full correction history | Every submitted weight and correction reason would stay on the timeline. |
+| Pickup workflow | CHECK constraints in the database | Weights, fees and states would be valid even for rows written outside the app. |
+| Scale | Scale photos in Supabase Storage | Photos would move out of the database, which keeps it small and fast. |
+| Scale | A mobile app for collectors | Collectors could weigh and photograph at the pickup instead of later at a PC. |
+| Scale | Payments through a licensed gateway | The payout would be paid and confirmed in the app instead of a reference typed by hand. |
 
 ---
 
