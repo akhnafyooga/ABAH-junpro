@@ -85,7 +85,7 @@ This section is a complete evaluation script. It takes about 15 minutes and need
 ### Before you start
 
 - Everyone shares the hosted database, so you may see other testers' records. To find your own, give your
-  materials a unique name, such as `Cardboard – <your initials>`. The search box on **Activity** and
+  materials a unique name, such as `Cardboard - <your initials>`. The search box on **Activity** and
   **Listings** filters by name.
 - Times are entered and shown in **WIB** (UTC+7).
 - Decimal values use a dot, for example `12.50`.
@@ -95,7 +95,7 @@ This section is a complete evaluation script. It takes about 15 minutes and need
 
 | # | Acting as | Where | Do this | Expected result |
 | --- | --- | --- | --- | --- |
-| A1 | Producer | **My listings** | Material `Cardboard – XX`, weight `12.50`, mode **Trade**, area `Bandung` → **Find pickup area** → pick a result → **Publish listing**. | Green banner: *Listing published.* The listing appears in the list. |
+| A1 | Producer | **My listings** | Material `Cardboard - XX`, weight `12.50`, mode **Trade**, area `Bandung` → **Find pickup area** → pick a result → **Publish listing**. | Green banner: *Listing published.* The listing appears in the list. |
 | A2 | Melati Waste Bank | **Find material** | Select your listing. Rate `4000`, fee `5000`, pick tomorrow and a time → **Send offer**. | Preview shows **Rp 45,000**. Banner: *Offer sent.* |
 | A3 | Producer | **Activity → Needs me** | Select the offer → **Accept offer and schedule pickup**. | Status **Scheduled**. It moves to *Waiting on others* and the meeting point becomes visible. |
 | A4 | Melati Waste Bank | **Activity → Needs me** | **Mark collected**. | Timeline advances to *Collected*. |
@@ -106,7 +106,7 @@ This section is a complete evaluation script. It takes about 15 minutes and need
 
 ### Scenario B: Donation
 
-Publish a **Donation** listing, for example `PET – XX`, 5 kg. As Melati, the rate and fee fields are hidden;
+Publish a **Donation** listing, for example `PET - XX`, 5 kg. As Melati, the rate and fee fields are hidden;
 send an offer. Accept, collect and submit `4.80` kg with a photo. When the producer confirms, the pickup is
 **Completed** immediately, with no payment steps, and Impact grows by 4.8 kg.
 
@@ -132,7 +132,7 @@ Take a new Trade pickup to **Weight review**. As Producer, type a reason such as
 
 | Course requirement | Where it is shown |
 | --- | --- |
-| Working application | `ABAH.exe` from the release, Scenarios A–D |
+| Working application | `ABAH.exe` from the release, Scenarios A to D |
 | Database integration | Hosted PostgreSQL on Supabase via Npgsql. Data persists across restarts and computers. |
 | External web API | Pickup area lookup (Open-Meteo Geocoding) and map preview (OpenStreetMap) on **My listings** |
 | OOP and domain model | [Release design](docs/ABAH-Release-Design.md), [class diagram background](docs/ABAH-Project-Background.md), [`WasteListing` offer model](src/ABAH.Desktop/Models/WasteListing.cs) |
@@ -149,7 +149,7 @@ The black-box sheet has one row per case, with expected results and space for ac
 | --- | --- | --- | --- |
 | 1 | Application executable | [Release `ABAH-win-x64.zip`](https://github.com/akhnafyooga/ABAH-junpro/releases/latest) → `ABAH.exe` | Double-click and complete Scenario A |
 | 2 | Source code | This repository, [`src/ABAH.Desktop`](src/ABAH.Desktop) | `dotnet build ABAH.sln` |
-| 3 | Database scripts | [`database/supabase_setup.sql`](database/supabase_setup.sql) (all-in-one); history in `001`–`003` | Run in the Supabase SQL Editor ([Maintainer guide](#maintainer-guide)) |
+| 3 | Database scripts | [`database/supabase_setup.sql`](database/supabase_setup.sql) (all-in-one); history in `001` to `003` | Run in the Supabase SQL Editor ([Maintainer guide](#maintainer-guide)) |
 | 4 | Installation guide | [Download and run](#download-and-run) | Fresh Windows PC, no installs |
 | 5 | User guide | [User guide](#user-guide) and [Instructor guide](#instructor-guide) | Follow the scenarios |
 | 6 | External web API | [Pickup area lookup](#architecture), `MainWindow.Geocoding.cs` | Scenario A1 |
@@ -297,7 +297,7 @@ ABAH-junpro/
 │   └── ABAH.Desktop.csproj
 ├── database/
 │   ├── supabase_setup.sql        one-time Supabase setup (tables, demo data, role, RLS)
-│   └── 001–003_*.sql             schema history from Modules 8–10
+│   └── 001-003_*.sql             schema history from Modules 8 to 10
 ├── scripts/Publish-ABAH.ps1      builds ABAH.exe and the release ZIP
 └── docs/                         design, background, black-box sheet, submission record
 ```
@@ -350,7 +350,7 @@ $env:ABAH_POSTGRES_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=abah;Username
 dotnet run --project src/ABAH.Desktop
 ```
 
-For a local PostgreSQL, run `database/supabase_setup.sql` there too, or scripts `001`–`003` in order.
+For a local PostgreSQL, run `database/supabase_setup.sql` there too, or scripts `001` to `003` in order.
 
 ### Rotate the database password
 
