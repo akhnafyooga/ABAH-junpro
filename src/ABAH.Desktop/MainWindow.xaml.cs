@@ -169,10 +169,10 @@ public partial class MainWindow : Window
 
     private NpgsqlDataSource Database()
     {
-        var connection = Environment.GetEnvironmentVariable("ABAH_POSTGRES_CONNECTION");
-        if (string.IsNullOrWhiteSpace(connection))
-            throw new InvalidOperationException("Set ABAH_POSTGRES_CONNECTION and restart ABAH. See the README.");
-        return _database ??= NpgsqlDataSource.Create(connection);
+        if (_database is not null) return _database;
+        var connection = Data.ConnectionConfig.Resolve()
+            ?? throw new InvalidOperationException(Data.ConnectionConfig.MissingMessage);
+        return _database = NpgsqlDataSource.Create(connection);
     }
 
     private async Task<DataView> QueryAsync(string sql, params object[] values)
@@ -248,8 +248,10 @@ public partial class MainWindow : Window
         ex is NpgsqlException or ArgumentException or InvalidOperationException or IOException;
 
     private static string Error(Exception ex) => ex is PostgresException { SqlState: "42P01" or "42703" } schema
-        ? $"Apply database scripts 001, 002 and 003 in order, then refresh. (Database said: {schema.MessageText})"
-        : ex is NpgsqlException ? "Database operation could not be confirmed. Check PostgreSQL and refresh before retrying."
+        ? $"The database is not set up. Run database/supabase_setup.sql, then refresh. (Database said: {schema.MessageText})"
+        : ex is PostgresException { SqlState: "28P01" or "28000" } ? "The database rejected ABAH's login. The release's database password may have changed."
+        : ex is PostgresException { SqlState: "42501" } ? "ABAH's database login is not allowed to do this. Re-run database/supabase_setup.sql."
+        : ex is NpgsqlException ? "Can't reach the database. Check your internet connection, then press Refresh before retrying."
         : ex.Message;
 
     // ---------------------------------------------------------------- Page rendering
@@ -1040,10 +1042,11 @@ public partial class MainWindow : Window
         root.Children.Add(Spacer(14));
 
         var db = new StackPanel();
-        db.Children.Add(Heading("Database connection", "Read from ABAH_POSTGRES_CONNECTION. The password is never shown."));
+        var resolved = Data.ConnectionConfig.Resolve();
+        db.Children.Add(Heading("Database connection", $"Source: {Data.ConnectionConfig.Source}. The password is never shown."));
         try
         {
-            var cs = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ABAH_POSTGRES_CONNECTION") ?? "");
+            var cs = new NpgsqlConnectionStringBuilder(resolved ?? "");
             db.Children.Add(Facts([("Host", Or(cs.Host ?? "", "Not set")), ("Port", cs.Port.ToString(Inv)), ("Database", Or(cs.Database ?? "", "Not set")), ("User", Or(cs.Username ?? "", "Not set")), ("SSL", cs.SslMode.ToString())]));
         }
         catch (ArgumentException)

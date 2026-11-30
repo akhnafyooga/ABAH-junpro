@@ -44,7 +44,7 @@ Run the API and WPF client against a seeded test database. Use separate sessions
 4. Collector: mark Collected, enter 12.200 kg, attach the scale photo and submit. Verify the producer sees a weight review request.
 5. Producer: verify Rp 48,800 gross and Rp 43,800 net. Confirm weight and verify Verified.
 6. Collector: record external reference TEST-001. Producer: acknowledge receipt. Verify Completed, one receipt for Rp 43,800 and an increase of exactly 12.200 kg in completed weight.
-7. Restart the client and reopen Activity. Verify receipt, photo and status persist. Compare the pickup, verification and settlement IDs in pgAdmin.
+7. Restart the client and reopen Activity. Verify receipt, photo and status persist. Compare the pickup, verification and settlement IDs in the Supabase Table Editor.
 
 ### 2. Donation
 
@@ -72,4 +72,4 @@ Run the API and WPF client against a seeded test database. Use separate sessions
 | Keyboard and layout | Run at 1280 × 720 and 125% scaling. Use Tab and Enter through the publish and review flows. | Visible focus, usable scrolling and reachable primary actions. |
 | Activity handoff | Submit an offer, accept it, submit weight and request a correction. After each action, check Activity in both accounts. | The item appears under **Needs my action** for the person who acts next. The other person can find it under **All activity**. After acceptance both accounts use the same pickup detail. |
 
-For the project demo, complete the Trade scenario first, then show a weight correction or competing acceptance. Capture the accepted offer, verified weight, receipt and matching pgAdmin rows.
+For the project demo, complete the Trade scenario first, then show a weight correction or competing acceptance. Capture the accepted offer, verified weight, receipt and matching rows in the Supabase Table Editor.

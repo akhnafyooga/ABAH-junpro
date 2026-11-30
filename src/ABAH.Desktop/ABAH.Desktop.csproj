@@ -9,10 +9,18 @@
     <RootNamespace>ABAH.Desktop</RootNamespace>
     <AssemblyName>ABAH.Desktop</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>ABAH — Aplikasi Penukar Limbah</Product>
+    <Company>ABAH Junior Project Team</Company>
+    <Version>1.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <!-- Release builds embed the hosted database login from this untracked file (see README). -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\scripts\supabase.local.txt')">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\scripts\supabase.local.txt" LogicalName="abah.connection" />
   </ItemGroup>
 
 </Project>
