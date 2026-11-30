@@ -2,6 +2,8 @@
 
 This is the release design baseline for ABAH. The target client is WPF with the existing forest-green and mint branding. The shared backend is ASP.NET Core with PostgreSQL. The workflows below define implementation and acceptance criteria.
 
+**What release v1.1.0 ships.** The WPF client talks to Supabase PostgreSQL directly through a limited `abah_app` login, with no API layer yet. It has real accounts (Create account, Sign in, PBKDF2-hashed passwords behind database functions) and a **Try the demo** mode that keeps the shared Producer and Melati roles. Producers see and approve only their own listings. Items below that the release does not cover yet, such as the API, closing competing offers and retaining earlier weight submissions, are listed under *Security and known limitations* in the [README](../README.md#security-and-known-limitations).
+
 ## Navigation and screens
 
 | Screen | Purpose |

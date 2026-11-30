@@ -56,8 +56,14 @@ payment are agreed informally, so disputes are common and nobody can measure the
 | Activity | One page lists every pickup, split into **Needs me**, **Waiting on others** and **Completed**, each with a timeline. |
 | Impact | Shows verified kilograms recovered, per material, from completed pickups. |
 
-**Roles.** The demo has one **Producer** and the collector **Melati Waste Bank**. Switch between them with
-**Acting as** at the top right to play both sides on one computer.
+**Accounts and roles.** The app opens on a sign-in screen with three choices:
+
+- **Create account** as a **Producer** or a **Collector / waste bank**. A producer's listings and pickups are
+  visible only to that producer and the collector they work with. A collector account gets its own collector
+  record, so offers and payments carry its name.
+- **Sign in** with that username and password on any computer.
+- **Try the demo** for presenting. It needs no account and opens the shared demo, where **Acting as** at the
+  top right switches between the demo **Producer** and **Melati Waste Bank** to play both sides on one PC.
 
 ---
 
@@ -71,7 +77,8 @@ payment are agreed informally, so disputes are common and nobody can measure the
 3. Double-click **`ABAH.exe`**.
 4. If Windows SmartScreen says *"Windows protected your PC"*, click **More info → Run anyway**. The EXE is
    not code-signed because this is a student project.
-5. **Home** opens. The first launch can take a few seconds while the app unpacks itself and connects.
+5. The sign-in screen opens. Click **Try the demo**, or **Create account** to use your own. The first launch
+   can take a few seconds while the app unpacks itself.
 
 The ZIP also contains this README and the `docs` folder. `ABAH.exe` is the only file needed to run.
 
@@ -90,6 +97,7 @@ This section is a complete evaluation script. It takes about 15 minutes and need
 - Times are entered and shown in **WIB** (UTC+7).
 - Decimal values use a dot, for example `12.50`.
 - Use public place names and made-up data only. The demo roles are shared and are not private accounts.
+- Scenarios A to D use **Try the demo** on the sign-in screen. Scenario E covers real accounts.
 
 ### Scenario A: Trade from listing to receipt (main flow)
 
@@ -128,6 +136,17 @@ Take a new Trade pickup to **Weight review**. As Producer, type a reason such as
 | Close and reopen the app | All records, references and Impact totals are still there (stored in Supabase). |
 | Disconnect from the internet and press **Refresh** | A readable *Can't reach the database* message. Reconnect and press Refresh to recover. |
 
+### Scenario E: Sign-up and private listings
+
+| # | Do this | Expected result |
+| --- | --- | --- |
+| E1 | **Exit demo** (top right). **Create account** → **Producer**, name `Producer XX`, username `producer.xx`, a password of 8+ characters twice. | Home opens with your name at the top right instead of **Acting as**. *My listings* is empty: demo listings are not yours. |
+| E2 | Publish a listing `Cans - XX`, then **Sign out**. | Back on the sign-in screen. |
+| E3 | **Create account** → **Collector / waste bank**, name `Bank XX`, username `bank.xx`. | **Find material** shows every producer's listings, including `Cans - XX`. Send an offer. |
+| E4 | Sign out, **Sign in** as `producer.xx` with a wrong password, then the right one. | Wrong password: *Username or password is incorrect.* Right one: the offer from `Bank XX` is under **Activity → Needs me**. |
+| E5 | Sign out and **Try the demo** as Producer. | The demo producer does not see `Cans - XX` or its offer. |
+| E6 | Try to create `producer.xx` again, a 2-character username, or two different passwords. | Each is refused with a clear message. |
+
 ### What to look for when grading
 
 | Course requirement | Where it is shown |
@@ -164,7 +183,8 @@ The black-box sheet has one row per case, with expected results and space for ac
 ### Screen layout
 
 - **Sidebar (left):** the pages. Small numbers show how many items are waiting for you.
-- **Header (top):** the page title, **Refresh** (reloads from the database) and **Acting as** (switches the demo role).
+- **Header (top):** the page title, **Refresh** (reloads from the database) and either your account name with
+  **Sign out**, or in the demo **Acting as** (switches the demo role) with **Exit demo**.
 - **Banner:** appears under the header after every action. Green means success, red means a problem to fix,
   amber means you're waiting on someone else.
 - **List and detail:** most pages show cards on the left. Select one to see its details and actions on the right.
@@ -177,7 +197,7 @@ The black-box sheet has one row per case, with expected results and space for ac
 | **My listings / Find material** | Publish new material and see available listings. | Browse and search listings and send an offer. |
 | **Activity** | Every offer and pickup, in three tabs: **Needs me**, **Waiting on others**, **Completed**. | Same, filtered to this collector's pickups. |
 | **Impact** | Verified kilograms recovered, per material. | Same. |
-| **Settings** | Current role, database connection info (no password) and credits. | Same. |
+| **Settings** | Your account (or the demo role), database connection info (no password) and credits. | Same. |
 
 ### Reading a pickup
 
@@ -239,6 +259,8 @@ the app; ABAH stores only the reference.
 │   MainWindow.xaml(.cs)      pages, list/detail, timeline, forms, banner                 │
 │   MainWindow.Geocoding.cs   pickup area lookup                                          │
 │   Styles/Theme.xaml         forest-green / mint design system                           │
+│   Views/SignInWindow        sign in, create account, or try the demo                    │
+│   Data/AccountService.cs    PBKDF2 password hashing, sign-up and sign-in calls          │
 │   Data/ConnectionConfig.cs  finds the database login (embedded at publish time)         │
 │   Models/                   WasteListing offer model (Module 8 OOP domain)              │
 └───────────────┬──────────────────────────────────────────────┬───────────────────────────┘
@@ -274,11 +296,20 @@ Everything is created by [`database/supabase_setup.sql`](database/supabase_setup
 | `collectors` | Collector organisations (demo: Melati Waste Bank) |
 | `workflow_offers` | Offer and pickup: rate, fee, scheduled time (UTC), status, measured kg, scale photo, correction reason, payment reference |
 | `offers` | Module 8 offer table, kept for the original domain model; not used by the app |
+| `accounts` | Sign-up accounts: username, display name, role (Producer/Collector), linked collector, password salt and hash |
+
+`waste_listings.producer_id` links a listing to the producer account that published it. It is empty for
+the shared demo producer.
 
 **Access control.** The EXE logs in as the limited role **`abah_app`**. It can read listings and collectors
 and insert/update listings and pickups. It **cannot** delete rows, change tables or read other data.
 Row-level security is enabled on every table, so Supabase's public REST API (the `anon` and
 `authenticated` roles) returns nothing.
+
+**Passwords.** The app hashes each password with PBKDF2-SHA256 (210,000 iterations, random 16-byte salt)
+before sending it. `abah_app` has no access to the `accounts` table at all: it can only call the functions
+`abah_sign_up`, `abah_password_salt` and `abah_sign_in`, which run with the table owner's rights. So the
+embedded login can't list users or read password hashes.
 
 ---
 
@@ -291,8 +322,10 @@ ABAH-junpro/
 ├── src/ABAH.Desktop/             the application
 │   ├── MainWindow.xaml(.cs)      pages and workflow UI
 │   ├── MainWindow.Geocoding.cs   Open-Meteo place search
+│   ├── Views/SignInWindow.xaml   sign-in, sign-up and demo entry
+│   ├── Data/AccountService.cs    password hashing and account calls
 │   ├── Data/ConnectionConfig.cs  database login lookup
-│   ├── Models/                   WasteListing (OOP offer model)
+│   ├── Models/                   WasteListing (OOP offer model), Session (who is signed in)
 │   ├── Styles/Theme.xaml         colours, buttons, inputs
 │   └── ABAH.Desktop.csproj
 ├── database/
@@ -315,7 +348,9 @@ reference and is not part of the release.
 2. Open `database/supabase_setup.sql` and replace `CHANGE_ME_STRONG_PASSWORD` with a long random password.
    Don't commit that change.
 3. In Supabase, go to **SQL Editor → New query**, paste the script and click **Run**. The last result
-   should list four tables with `rowsecurity = true`. The script is safe to run again.
+   should list five tables with `rowsecurity = true`. The script is safe to run again, and running it on
+   an existing project adds what is missing (for example the `accounts` table) without touching data or
+   the `abah_app` password.
 
 ### 2. Create the release login file
 
@@ -336,7 +371,9 @@ powershell -NoProfile -File .\scripts\Publish-ABAH.ps1
 ```
 
 This writes `artifacts/ABAH-win-x64/ABAH.exe` (about 63 MB) and `artifacts/ABAH-win-x64.zip`. Run the EXE
-once to check that Home loads. Then create a GitHub release (for example `v1.0.0`) and upload the ZIP.
+once to check that the sign-in screen opens and **Try the demo** loads Home. Bump `<Version>` in
+`src/ABAH.Desktop/ABAH.Desktop.csproj`, then create a GitHub release with the same tag (the current one is
+`v1.1.0`) and upload the ZIP.
 
 ### Develop locally
 
@@ -373,6 +410,8 @@ If the EXE or the password leaks, run `ALTER ROLE abah_app PASSWORD '<new>';` in
 | *Location lookup is unavailable* | Type the pickup area by hand. Publishing still works. |
 | *This action is no longer available* | Someone else already acted on this item. Press **Refresh**. |
 | Only *Producer* in **Acting as** | The collectors table is empty. Re-run the setup script, which re-adds Melati. |
+| *Accounts are not set up in the database yet* | A maintainer must re-run `database/supabase_setup.sql`. |
+| *Username or password is incorrect* | Usernames ignore capital letters; passwords don't. There is no password reset yet, so create a new account. |
 
 ---
 
@@ -380,8 +419,11 @@ If the EXE or the password leaks, run `ALTER ROLE abah_app PASSWORD '<new>';` in
 
 ABAH is a classroom MVP. These limits are known and documented on purpose:
 
-- **Shared demo roles, no sign-in.** Anyone with the EXE can act as the Producer or as Melati. The next step
-  is real accounts (Supabase Auth) with rules tied to each user.
+- **The demo is shared.** Anyone can open **Try the demo** and act as the demo Producer or as Melati. Use
+  an account for anything you want kept apart.
+- **Accounts are checked by the app.** Sign-in is real, but the rule that a producer only sees and approves
+  their own listings is applied in the app's SQL, not by database policies tied to each user. There is no
+  password reset or email verification yet.
 - **The database login is inside the EXE.** It is a limited role (no deletes, no table changes, RLS on), but
   a determined user could extract it and edit workflow rows directly. The fix is to move the rules into
   database functions or an API. If needed, [rotate the password](#rotate-the-database-password).
