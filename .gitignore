@@ -45,3 +45,7 @@ packages/
 
 /artifacts/
 database.local.json
+
+# Hosted database login embedded into release builds (never commit)
+scripts/supabase.local.txt
+abah.connection.txt

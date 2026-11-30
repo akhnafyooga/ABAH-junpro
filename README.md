@@ -1,118 +1,411 @@
 # ABAH — Aplikasi Penukar Limbah
 
-ABAH helps waste producers offer recyclable material to local collectors and track each pickup through verified weight and a receipt. The Module 10 MVP is a Windows desktop application built with WPF, .NET 10, Npgsql and PostgreSQL. Its pickup area search uses Open-Meteo Geocoding.
+ABAH is a Windows desktop app that connects **waste producers** (households, offices, small businesses)
+with **local collectors** (waste banks, recyclers). A producer lists recyclable material, a collector
+proposes a pickup, and both follow one shared pickup to a verified weight and a receipt. Every completed
+kilogram is counted in a recycling impact total.
 
-- **Run the app** using the [Windows release ZIP](https://github.com/akhnafyooga/ABAH-junpro/releases/tag/module10-mvp-rc1).
-- **Prepare the submission** using the [Module 10 deliverables record](docs/Module-10-MVP.md).
-- **Test the release** using the [black-box test sheet](docs/Module-10-Black-Box.md).
+It ships as **one `ABAH.exe`**. It needs no installer, no .NET runtime and no local database: the
+app connects over the internet to the team's hosted PostgreSQL database on Supabase.
 
-## What you need
-
-- Windows x64 and permission to run the extracted application.
-- A running PostgreSQL server and a dedicated demo database. pgAdmin is the easiest way to create the database and apply the scripts. PostgreSQL runs separately from ABAH.
-- Internet access for pickup area lookup and browser maps. Manual area entry works without internet.
-- Use synthetic listings, public area names and sample scale images. The role selector supports a classroom demo on one machine.
-
-## Install and configure
-
-1. Download `ABAH-Module10-win-x64.zip` from the release page. Right-click and choose **Extract All**. Keep the `app`, `database`, `docs` and launcher files together. The packaged .NET runtime means you can run without Visual Studio or the SDK.
-2. In pgAdmin, connect to your local PostgreSQL server. Under **Databases**, choose **Create → Database** and enter `abah`. Use a user that owns this dedicated database or has permission to create its tables. Confirm your host, port, username and password in the server connection settings.
-3. Open **Query Tool** on `abah` and run these files one at a time, in this order. Check that each finishes successfully before opening the next file.
-
-   | Script | Purpose |
-   | --- | --- |
-   | `database/001_offers.sql` | Creates listings, collectors and the original offer table. |
-   | `database/002_demo_seed.sql` | Adds two demo listings and the Melati Waste Bank collector. |
-   | `database/003_workflow.sql` | Adds the pickup workflow and preserves existing Module 8 offers separately. |
-
-4. In the extracted folder, copy `database.example.json` to `database.local.json` if you need different connection settings. The launcher creates the default file on first run otherwise. The default host is `127.0.0.1`, port `5432`, database `abah`, and username `postgres`. The password is prompted separately and is never written to this file.
-5. Open PowerShell in the extracted folder and run the launcher. Enter your **PostgreSQL user password** when prompted.
-
-   ```powershell
-   powershell -NoProfile -File .\Start-ABAH.ps1
-   ```
-
-6. Confirm **Dashboard** opens and **Waste Listings** shows the seeded listings. The top-right **Demo role** selector should offer **Producer** and **Melati Waste Bank**.
-
-For the earlier ABAH demo server, use port `55438`, database `postgres` and user `abah_test` only if those values match your pgAdmin connection. If that database already has scripts 001 and 002, apply script 003 there. Keep one database selected consistently in pgAdmin and ABAH.
-
-### Troubleshoot first launch
-
-| Symptom | What to check |
+| I want to… | Go to |
 | --- | --- |
-| Launcher cannot find the EXE | Extract the ZIP completely. Look for `app/ABAH.Desktop.exe`. |
-| Script execution is blocked | Ask your lab administrator whether PowerShell launchers are allowed. You can also provide `ABAH_POSTGRES_CONNECTION` through an approved local environment and launch the EXE from that session. |
-| Connection times out | Confirm the PostgreSQL server is running and that the port in the JSON file matches pgAdmin. Use `Test-NetConnection 127.0.0.1 -Port 5432` with your actual port. |
-| Password authentication failed | Use the password for the PostgreSQL database role. The pgAdmin master password unlocks saved credentials. |
-| App asks for scripts 001, 002 and 003 | Run the scripts against the database named in `database.local.json`. Refresh the page afterward. |
-| Only Producer appears | Apply the demo seed to the same database, then refresh or restart ABAH. |
-| Location lookup fails | Check internet access or enter a public pickup area manually. |
-| Impact is empty | Check Transactions. Trade counts after receipt acknowledgment. Donation counts after weight confirmation. |
+| Run the app | [Download and run](#download-and-run) |
+| Evaluate the project as an instructor | [Instructor guide](#instructor-guide) |
+| Check the submission items | [Deliverables](#deliverables) |
+| Learn how to use the app | [User guide](#user-guide) |
+| Build, set up the database or publish a release | [Maintainer guide](#maintainer-guide) |
+
+---
+
+## Contents
+
+1. [About ABAH](#about-abah)
+2. [Download and run](#download-and-run)
+3. [Instructor guide](#instructor-guide)
+4. [Deliverables](#deliverables)
+5. [User guide](#user-guide)
+6. [Pickup lifecycle](#pickup-lifecycle)
+7. [Architecture](#architecture)
+8. [Database](#database)
+9. [Project structure](#project-structure)
+10. [Maintainer guide](#maintainer-guide)
+11. [Troubleshooting](#troubleshooting)
+12. [Security and known limitations](#security-and-known-limitations)
+13. [Team](#team)
+14. [Credits](#credits)
+
+---
+
+## About ABAH
+
+**The problem.** Recyclable waste often ends up in landfill because producers don't know who will collect
+it, and collectors can't see where material is available. When a trade does happen, the weight and the
+payment are agreed informally, so disputes are common and nobody can measure the impact.
+
+**What ABAH does.**
+
+| Feature | Description |
+| --- | --- |
+| Waste listings | Producers publish material, estimated weight, pickup area and **Trade** or **Donation** mode. |
+| Pickup area lookup | Search Indonesian places by name (Open-Meteo Geocoding API) and preview the area on OpenStreetMap. |
+| Offers | Collectors propose a rate (Rp/kg), a pickup fee and a pickup time, with a live estimated payout. |
+| One shared pickup | Accepting an offer reserves the listing and creates one scheduled pickup, even if two people accept at once. |
+| Verified weight | The collector submits the measured weight with a scale photo. The producer confirms it or asks for a correction. |
+| Payment record | For a Trade, the collector records an external payment reference and the producer acknowledges receipt. |
+| Activity | One page lists every pickup, split into **Needs me**, **Waiting on others** and **Completed**, each with a timeline. |
+| Impact | Shows verified kilograms recovered, per material, from completed pickups. |
+
+**Roles.** The demo has one **Producer** and the collector **Melati Waste Bank**. Switch between them with
+**Acting as** at the top right to play both sides on one computer.
+
+---
+
+## Download and run
+
+**You need** Windows 10 or 11 (64-bit) and an internet connection. Nothing else needs to be installed.
+
+1. Open the [latest release](https://github.com/akhnafyooga/ABAH-junpro/releases/latest) and download
+   **`ABAH-win-x64.zip`**.
+2. Right-click the ZIP, choose **Extract All**, and open the extracted folder.
+3. Double-click **`ABAH.exe`**.
+4. If Windows SmartScreen says *"Windows protected your PC"*, click **More info → Run anyway**. The EXE is
+   not code-signed because this is a student project.
+5. **Home** opens. The first launch can take a few seconds while the app unpacks itself and connects.
+
+The ZIP also contains this README and the `docs` folder. `ABAH.exe` is the only file needed to run.
+
+---
+
+## Instructor guide
+
+This section is a complete evaluation script. It takes about 15 minutes and needs no setup beyond
+[Download and run](#download-and-run).
+
+### Before you start
+
+- Everyone shares the hosted database, so you may see other testers' records. To find your own, give your
+  materials a unique name, such as `Cardboard – <your initials>`. The search box on **Activity** and
+  **Listings** filters by name.
+- Times are entered and shown in **WIB** (UTC+7).
+- Decimal values use a dot, for example `12.50`.
+- Use public place names and made-up data only. The demo roles are shared and are not private accounts.
+
+### Scenario A: Trade from listing to receipt (main flow)
+
+| # | Acting as | Where | Do this | Expected result |
+| --- | --- | --- | --- | --- |
+| A1 | Producer | **My listings** | Material `Cardboard – XX`, weight `12.50`, mode **Trade**, area `Bandung` → **Find pickup area** → pick a result → **Publish listing**. | Green banner: *Listing published.* The listing appears in the list. |
+| A2 | Melati Waste Bank | **Find material** | Select your listing. Rate `4000`, fee `5000`, pick tomorrow and a time → **Send offer**. | Preview shows **Rp 45,000**. Banner: *Offer sent.* |
+| A3 | Producer | **Activity → Needs me** | Select the offer → **Accept offer and schedule pickup**. | Status **Scheduled**. It moves to *Waiting on others* and the meeting point becomes visible. |
+| A4 | Melati Waste Bank | **Activity → Needs me** | **Mark collected**. | Timeline advances to *Collected*. |
+| A5 | Melati Waste Bank | **Activity → Needs me** | Weight `12.20`, **Choose scale photo…** (any JPEG/PNG under 5 MB) → **Submit measured weight**. | Preview shows **Rp 43,800**. Status **Weight review**. |
+| A6 | Producer | **Activity → Needs me** | **View scale photo**, then **Confirm weight**. | Status **Verified**. |
+| A7 | Melati Waste Bank | **Activity → Needs me** | Reference `TEST-001` → **Record payment**. | Status **Payment recorded**. |
+| A8 | Producer | **Activity → Needs me** | **Acknowledge receipt**. | Status **Completed**. It appears under *Completed*, and **Impact** grows by **12.2 kg**. |
+
+### Scenario B: Donation
+
+Publish a **Donation** listing, for example `PET – XX`, 5 kg. As Melati, the rate and fee fields are hidden;
+send an offer. Accept, collect and submit `4.80` kg with a photo. When the producer confirms, the pickup is
+**Completed** immediately, with no payment steps, and Impact grows by 4.8 kg.
+
+### Scenario C: Weight correction
+
+Take a new Trade pickup to **Weight review**. As Producer, type a reason such as
+`Scale display is unreadable` and click **Request correction**. As Melati, the reason is shown under
+*Your turn*. Submit `9.60` kg and confirm as Producer. The payout uses 9.60 kg.
+
+### Scenario D: Validation and rules
+
+| Try | Expected |
+| --- | --- |
+| Publish with weight `0` or `abc` | A red banner explains the error. Nothing is saved. |
+| Offer with a fee larger than the estimated value | Rejected with the maximum allowed amount. |
+| Submit a weight whose payout would be negative | Blocked with an explanation instead of saving. |
+| Choose a non-image file as the scale photo | Rejected: *Choose a valid JPEG or PNG.* |
+| Two offers on one listing; accept one | Only one pickup is created. The listing leaves *Find material*. |
+| Close and reopen the app | All records, references and Impact totals are still there (stored in Supabase). |
+| Disconnect from the internet and press **Refresh** | A readable *Can't reach the database* message. Reconnect and press Refresh to recover. |
+
+### What to look for when grading
+
+| Course requirement | Where it is shown |
+| --- | --- |
+| Working application | `ABAH.exe` from the release, Scenarios A–D |
+| Database integration | Hosted PostgreSQL on Supabase via Npgsql. Data persists across restarts and computers. |
+| External web API | Pickup area lookup (Open-Meteo Geocoding) and map preview (OpenStreetMap) on **My listings** |
+| OOP and domain model | [Release design](docs/ABAH-Release-Design.md), [class diagram background](docs/ABAH-Project-Background.md), [`WasteListing` offer model](src/ABAH.Desktop/Models/WasteListing.cs) |
+| Testing | [Black-box test sheet](docs/Module-10-Black-Box.md) |
+| Consistency rules | One pickup per listing (unique index plus a transactional accept), positive weights, no negative payouts |
+
+The black-box sheet has one row per case, with expected results and space for actual results.
+
+---
+
+## Deliverables
+
+| # | Deliverable | Location | How to verify |
+| --- | --- | --- | --- |
+| 1 | Application executable | [Release `ABAH-win-x64.zip`](https://github.com/akhnafyooga/ABAH-junpro/releases/latest) → `ABAH.exe` | Double-click and complete Scenario A |
+| 2 | Source code | This repository, [`src/ABAH.Desktop`](src/ABAH.Desktop) | `dotnet build ABAH.sln` |
+| 3 | Database scripts | [`database/supabase_setup.sql`](database/supabase_setup.sql) (all-in-one); history in `001`–`003` | Run in the Supabase SQL Editor ([Maintainer guide](#maintainer-guide)) |
+| 4 | Installation guide | [Download and run](#download-and-run) | Fresh Windows PC, no installs |
+| 5 | User guide | [User guide](#user-guide) and [Instructor guide](#instructor-guide) | Follow the scenarios |
+| 6 | External web API | [Pickup area lookup](#architecture), `MainWindow.Geocoding.cs` | Scenario A1 |
+| 7 | Design and OOP model | [`docs/ABAH-Release-Design.md`](docs/ABAH-Release-Design.md), [`docs/ABAH-Project-Background.md`](docs/ABAH-Project-Background.md) | Read alongside the code |
+| 8 | Black-box test results | [`docs/Module-10-Black-Box.md`](docs/Module-10-Black-Box.md) | Fill in actual results and evidence |
+| 9 | Submission record | [`docs/Module-10-MVP.md`](docs/Module-10-MVP.md) | Links to every item above |
+
+---
 
 ## User guide
 
-Pick a role in the top-right selector. Changing roles refreshes the page and its available actions. Select a record before using its action button. Refresh if another session just made a change.
+### Screen layout
 
-| Step | Role and page | Action and expected result |
+- **Sidebar (left):** the pages. Small numbers show how many items are waiting for you.
+- **Header (top):** the page title, **Refresh** (reloads from the database) and **Acting as** (switches the demo role).
+- **Banner:** appears under the header after every action. Green means success, red means a problem to fix,
+  amber means you're waiting on someone else.
+- **List and detail:** most pages show cards on the left. Select one to see its details and actions on the right.
+
+### Pages
+
+| Page | Producer | Collector |
 | --- | --- | --- |
-| 1. Publish | Producer → Waste Listings | Enter `Test Cardboard`, `12.50` kg, a public pickup area and **Trade**. Publish and find the listing in the grid or card list. |
-| 2. Propose | Melati Waste Bank → Waste Listings | Select the listing. Enter `4000` Rp/kg, `5000` fee and a future time in WIB using `yyyy-MM-dd HH:mm`. Submit. |
-| 3. Accept | Producer → Offers | Select the pending offer. Check the estimated net of **Rp 45,000**, then accept. The pickup appears as **Scheduled**. |
-| 4. Collect | Melati Waste Bank → Pickups | Select the scheduled pickup and choose **Mark collected**. |
-| 5. Measure | Melati Waste Bank → Verification | Select the collected pickup. Enter `12.20` kg and choose a JPEG or PNG scale photo under 5 MB. Submit the weight. |
-| 6. Review | Producer → Verification | Open the scale photo and check the measured net of **Rp 43,800**. Confirm weight or request a correction with a reason. A corrected measurement can be submitted by the collector. |
-| 7. Record payment | Melati Waste Bank → Transactions | Select the verified record and record the external test payment reference `TEST-001`. ABAH stores the reference for payment made outside the app. |
-| 8. Complete | Producer → Transactions | Select the **Recorded** transaction and acknowledge receipt. Check **Completed**, then open **Impact** to see the additional **12.20 kg**. |
+| **Home** | Welcome, totals and a *Needs your action* list. Click a card to open it. | Same, for the collector's tasks. |
+| **My listings / Find material** | Publish new material and see available listings. | Browse and search listings and send an offer. |
+| **Activity** | Every offer and pickup, in three tabs: **Needs me**, **Waiting on others**, **Completed**. | Same, filtered to this collector's pickups. |
+| **Impact** | Verified kilograms recovered, per material. | Same. |
+| **Settings** | Current role, database connection info (no password) and credits. | Same. |
 
-For a **Donation**, select Donation when publishing and go through acceptance, collection and weight review. The offer price and fee are zero. Confirmation completes the donation and adds its verified weight to Impact without payment steps.
+### Reading a pickup
 
-### Find a pickup area
+Selecting a pickup on **Activity** shows:
 
-As Producer, type a public place name such as `Bandung` in **Pickup area** and click **Find pickup area**. The top result fills the field. Open the dropdown to choose a different result, or preview the area in your browser. ABAH stores the area label with the listing. Enter the area manually if lookup is unavailable.
+1. **Title and status label**, for example *Scheduled*, *Weight review* or *Completed*.
+2. **Timeline.** Trade: Offer → Scheduled → Collected → Weighed → Verified → Paid → Done. Donation skips
+   Verified and Paid. Green ticks are finished steps, and an amber **!** marks a requested correction.
+3. **Next step.** A green **Your turn** with one main button, or an amber *Waiting for…* line saying who acts next.
+4. **Details:** collector, pickup time, area, meeting point (after acceptance), rate, fee, estimated and
+   measured weight, payouts and the payment reference.
 
-The desktop app calls the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) using [GeoNames](https://www.geonames.org/) data. Browser map previews use [OpenStreetMap](https://www.openstreetmap.org/copyright). Results describe approximate public areas. This release consumes a third-party API. It does not include a separate ABAH-hosted server.
+### Optional: WhatsApp button
 
-## Build from source
+If the environment variable `ABAH_DEMO_COLLECTOR_WHATSAPP` holds an international number (digits only, for
+example `628123456789`), a scheduled Melati pickup shows **Chat with Melati Waste Bank on WhatsApp**.
+It opens the chat in the browser, and nothing is sent automatically.
 
-Install the .NET 10 SDK and use the WPF project as the Visual Studio startup project. From the root of a checkout of `main`:
+---
 
-```powershell
-dotnet restore ABAH.sln --source https://api.nuget.org/v3/index.json
-dotnet build ABAH.sln --no-restore
-$env:ABAH_POSTGRES_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=abah;Username=YOUR_USER;Password=YOUR_PASSWORD'
-dotnet run --project src/ABAH.Desktop --no-restore
+## Pickup lifecycle
+
+```
+                 producer accepts          collector              collector submits
+  Pending  ───────────────────────▶  Scheduled ──────▶ Collected ──────────────────▶ Weight review
+ (offer)     reserves the listing                                 kg + scale photo        │
+                                                                                         │
+             ┌──────────────── producer requests correction (reason) ◀────────────────┤
+             ▼                                                                         │ producer
+   Correction requested ── collector resubmits ──▶ Weight review                       │ confirms
+                                                                                         ▼
+                        Donation ─────────────────────────────────────────────────▶ Completed
+                        Trade ──▶ Verified ── collector records ──▶ Payment ── producer ──▶ Completed
+                                              payment reference      recorded   acknowledges
 ```
 
-Use actual credentials only in your own PowerShell session. Keep connection strings, local configuration and screenshots containing credentials out of Git. To recreate the Windows release ZIP, run `./scripts/Publish-ABAH.ps1` with PowerShell from the source checkout. The ZIP is written under `artifacts`.
+| Status | Who acts next | Action |
+| --- | --- | --- |
+| Pending | Producer | Accept offer |
+| Scheduled | Collector | Mark collected |
+| Collected | Collector | Submit measured weight and photo |
+| Weight review | Producer | Confirm weight, or request correction |
+| Correction requested | Collector | Submit corrected weight |
+| Verified (Trade) | Collector | Record payment reference |
+| Payment recorded | Producer | Acknowledge receipt |
+| Completed | — | Counted in Impact |
 
-## Architecture and project references
+**Money:** estimated payout = estimated kg × rate − fee. Final payout = measured kg × rate − fee. Decimal
+arithmetic is used throughout, and ABAH never records a negative payout. Payment itself happens outside
+the app; ABAH stores only the reference.
 
-WPF handles navigation and workflow input. Npgsql persists data to PostgreSQL, and the desktop calls the optional place lookup over HTTPS. The pickup states are Pending, Scheduled, Collected, Review, Correction, Verified, Recorded and Completed. Donation follows the same collection and review states and completes directly from Review. The demo uses shared test roles. Separate authentication, API authorization and private pickup address sharing remain future work.
+---
 
-- [Release design and scenario rationale](docs/ABAH-Release-Design.md)
-- [Original project background and conceptual domain model](docs/ABAH-Project-Background.md)
-- [Module 10 deliverables and submission evidence](docs/Module-10-MVP.md)
-- [Black-box cases and result format](docs/Module-10-Black-Box.md)
+## Architecture
 
-## Team and contributions
+```
+┌────────────────────────── ABAH.exe (Windows, self-contained) ──────────────────────────┐
+│  WPF UI (.NET 10)                                                                    │
+│   MainWindow.xaml(.cs)      pages, list/detail, timeline, forms, banner                 │
+│   MainWindow.Geocoding.cs   pickup area lookup                                          │
+│   Styles/Theme.xaml         forest-green / mint design system                           │
+│   Data/ConnectionConfig.cs  finds the database login (embedded at publish time)         │
+│   Models/                   WasteListing offer model (Module 8 OOP domain)              │
+└───────────────┬──────────────────────────────────────────────┬───────────────────────────┘
+                │ Npgsql over TLS (port 5432)                   │ HTTPS
+                ▼                                              ▼
+   Supabase PostgreSQL (hosted)                     Open-Meteo Geocoding API (GeoNames data)
+   role abah_app · row-level security               OpenStreetMap (map preview in the browser)
+```
 
-Akhnaf Fawzan Yogatrisna works on architecture and data design. Rafi Busthami works on frontend and user flows. Akmal Rafli Fauzan works on backend and integration. For ongoing work, use branches such as `feature/pickup-status.rafi`, meaningful commit messages and a teammate-reviewed pull request.
+| Layer | Technology |
+| --- | --- |
+| UI | WPF on .NET 10 (`net10.0-windows`), C# |
+| Data access | Npgsql 10, parameterised SQL, transactional state changes |
+| Database | PostgreSQL hosted on Supabase |
+| External API | Open-Meteo Geocoding (`geocoding-api.open-meteo.com`), restricted to Indonesia |
+| Maps | OpenStreetMap, opened in the default browser |
+| Packaging | `dotnet publish` single-file, self-contained, win-x64 |
 
-### Add detailed pickup instructions
+**Consistency rules enforced by SQL.** Every state change is a single guarded `UPDATE` that only succeeds
+from the expected state. Accepting an offer reserves the listing and schedules the pickup in one statement,
+and the unique index `workflow_one_pickup` guarantees at most one active pickup per listing. Weights must
+be positive, and a weight that would produce a negative payout is refused.
 
-The map preview shows the approximate area returned by the lookup. When publishing,
-use **Alamat detail / pickup instructions** for a public meeting point, for example
-"Meet at the west gate of the recycling center." The instructions appear on
-**Pickups** after acceptance for the Producer and selected demo collector. The
-demo role switch is shared, so use public locations and synthetic data.
-For an existing database, rerun the updated `database/003_workflow.sql` before
-launching this version.
+---
 
-### Contact the demo collector on WhatsApp
+## Database
 
-Optionally set ABAH_DEMO_COLLECTOR_WHATSAPP in the launch environment to Melati
-Waste Bank's approved business WhatsApp number, using international digits only.
-For an Indonesian number, replace the leading 0 with 62 and remove spaces and
-punctuation. As Producer, select a scheduled Melati pickup in Pickups and click
-**Chat with Melati Waste Bank on WhatsApp**. The button opens a chat in the
-browser. The user chooses whether to send a message.
+Everything is created by [`database/supabase_setup.sql`](database/supabase_setup.sql).
+
+| Table | Purpose |
+| --- | --- |
+| `waste_listings` | Material, estimated kg, mode (Trade/Donation), pickup area, meeting point, `reserved` flag |
+| `collectors` | Collector organisations (demo: Melati Waste Bank) |
+| `workflow_offers` | Offer and pickup: rate, fee, scheduled time (UTC), status, measured kg, scale photo, correction reason, payment reference |
+| `offers` | Module 8 offer table, kept for the original domain model; not used by the app |
+
+**Access control.** The EXE logs in as the limited role **`abah_app`**. It can read listings and collectors
+and insert/update listings and pickups. It **cannot** delete rows, change tables or read other data.
+Row-level security is enabled on every table, so Supabase's public REST API (the `anon` and
+`authenticated` roles) returns nothing.
+
+---
+
+## Project structure
+
+```
+ABAH-junpro/
+├── README.md                     this guide
+├── ABAH.sln                      solution (WPF app)
+├── src/ABAH.Desktop/             the application
+│   ├── MainWindow.xaml(.cs)      pages and workflow UI
+│   ├── MainWindow.Geocoding.cs   Open-Meteo place search
+│   ├── Data/ConnectionConfig.cs  database login lookup
+│   ├── Models/                   WasteListing (OOP offer model)
+│   ├── Styles/Theme.xaml         colours, buttons, inputs
+│   └── ABAH.Desktop.csproj
+├── database/
+│   ├── supabase_setup.sql        one-time Supabase setup (tables, demo data, role, RLS)
+│   └── 001–003_*.sql             schema history from Modules 8–10
+├── scripts/Publish-ABAH.ps1      builds ABAH.exe and the release ZIP
+└── docs/                         design, background, black-box sheet, submission record
+```
+
+`ABAH-Junpro/` holds the earlier WinForms prototype from the class-diagram module. It is kept for
+reference and is not part of the release.
+
+---
+
+## Maintainer guide
+
+### 1. Set up Supabase (once)
+
+1. Create a project at [supabase.com](https://supabase.com) and choose a region close to Indonesia, such as Singapore.
+2. Open `database/supabase_setup.sql` and replace `CHANGE_ME_STRONG_PASSWORD` with a long random password.
+   Don't commit that change.
+3. In Supabase, go to **SQL Editor → New query**, paste the script and click **Run**. The last result
+   should list four tables with `rowsecurity = true`. The script is safe to run again.
+
+### 2. Create the release login file
+
+1. In Supabase, go to **Connect** (or *Project Settings → Database*) → **Session pooler**, and note the
+   host, port and project reference. The session pooler works on IPv4 networks; the direct host is IPv6-only.
+2. Create **`scripts/supabase.local.txt`** (ignored by Git) with one line:
+
+   ```
+   Host=aws-0-<region>.pooler.supabase.com;Port=5432;Database=postgres;Username=abah_app.<project-ref>;Password=<abah_app password>;SSL Mode=Require
+   ```
+
+   Note the username format, `abah_app.<project-ref>`. Never put the `postgres` password here.
+
+### 3. Build the release
+
+```powershell
+powershell -NoProfile -File .\scripts\Publish-ABAH.ps1
+```
+
+This writes `artifacts/ABAH-win-x64/ABAH.exe` (about 63 MB) and `artifacts/ABAH-win-x64.zip`. Run the EXE
+once to check that Home loads. Then create a GitHub release (for example `v1.0.0`) and upload the ZIP.
+
+### Develop locally
+
+Install the .NET 10 SDK. The app reads its connection in this order:
+`ABAH_POSTGRES_CONNECTION` environment variable → connection embedded at publish → `abah.connection.txt`
+next to the EXE.
+
+```powershell
+dotnet build ABAH.sln
+$env:ABAH_POSTGRES_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=abah;Username=postgres;Password=YOUR_LOCAL_PASSWORD'
+dotnet run --project src/ABAH.Desktop
+```
+
+For a local PostgreSQL, run `database/supabase_setup.sql` there too, or scripts `001`–`003` in order.
+
+### Rotate the database password
+
+If the EXE or the password leaks, run `ALTER ROLE abah_app PASSWORD '<new>';` in Supabase, update
+`scripts/supabase.local.txt`, publish again and replace the release ZIP. Old EXEs stop connecting.
+
+---
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| *Windows protected your PC* | Click **More info → Run anyway**. The EXE is unsigned. |
+| Nothing happens for a few seconds on first launch | Normal. The single-file EXE unpacks itself the first time. |
+| *Can't reach the database* | Check the internet connection, then press **Refresh**. Some campus networks block port 5432; try a phone hotspot. |
+| *The database rejected ABAH's login* | The release password was rotated. Download the latest release. |
+| *The database is not set up* | A maintainer must run `database/supabase_setup.sql` on the Supabase project. |
+| *ABAH has no database connection* | You're running a development build. Use the release EXE, or see [Develop locally](#develop-locally). |
+| Supabase project paused | Free projects pause after a week without use. A maintainer restores it from the Supabase dashboard. |
+| *Location lookup is unavailable* | Type the pickup area by hand. Publishing still works. |
+| *This action is no longer available* | Someone else already acted on this item. Press **Refresh**. |
+| Only *Producer* in **Acting as** | The collectors table is empty. Re-run the setup script, which re-adds Melati. |
+
+---
+
+## Security and known limitations
+
+ABAH is a classroom MVP. These limits are known and documented on purpose:
+
+- **Shared demo roles, no sign-in.** Anyone with the EXE can act as the Producer or as Melati. The next step
+  is real accounts (Supabase Auth) with rules tied to each user.
+- **The database login is inside the EXE.** It is a limited role (no deletes, no table changes, RLS on), but
+  a determined user could extract it and edit workflow rows directly. The fix is to move the rules into
+  database functions or an API. If needed, [rotate the password](#rotate-the-database-password).
+- **No cancel, decline or withdraw actions yet.** A stalled pickup keeps its listing reserved, and losing
+  offers stay hidden as *Pending*.
+- **Correction history is not kept.** A corrected weight replaces the earlier one.
+- **Scale photos are stored in the database** (up to 5 MB each). Supabase Storage would scale better.
+- **Payments happen outside ABAH.** Only the reference is stored.
+
+---
+
+## Team
+
+| Member | Role |
+| --- | --- |
+| Akhnaf Fawzan Yogatrisna | Architecture and data design |
+| Rafi Busthami | Frontend and user flows |
+| Akmal Rafli Fauzan | Backend and integration |
+
+Work happens on feature branches (for example `feature/pickup-status.rafi`) with meaningful commit messages
+and teammate-reviewed pull requests.
+
+## Credits
+
+- Place search: [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api), data from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
+- Map preview: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Database hosting: [Supabase](https://supabase.com). PostgreSQL driver: [Npgsql](https://www.npgsql.org/).
