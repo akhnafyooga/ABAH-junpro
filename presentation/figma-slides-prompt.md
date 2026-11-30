@@ -194,14 +194,14 @@ account (username, 8+ character password, PBKDF2-hashed); a producer sees only t
 The hosted demo data starts with two listings (PET bottles 15.5 kg, Cardboard 30 kg) and the collector
 Melati Waste Bank. The database login is built into the EXE and never shown.
 
-## 5. Slide plan and timing (9:40 total, 20 s spare)
+## 5. Slide plan and timing (9:50 total, 10 s spare)
 
 | # | Slide | Time | Speaker |
 | --- | --- | --- | --- |
 | 01 | Title | 0:20 | Akhnaf |
 | 02 | Introduction | 1:00 | Akhnaf |
-| 03 | How we use it (8 steps) | 1:00 | Akhnaf |
-| 04 | One pickup, one page | 0:40 | Akhnaf |
+| 03 | Meet ABAH | 0:50 | Akhnaf |
+| 04 | One pickup, one page | 0:50 | Akhnaf |
 | 05 | Task distribution | 0:40 | Akhnaf |
 | 06 | Tech stack | 0:50 | Rafi |
 | 07 | ERD | 1:00 | Rafi |
@@ -209,9 +209,9 @@ Melati Waste Bank. The database login is built into the EXE and never shown.
 | 09 | OOP implementation | 1:10 | Akmal |
 | 10 | Testing | 1:10 | Akmal |
 | 11 | Demo accounts | 0:30 | Akmal |
-| 12 | Try it | 0:20 | Rafi |
+| 12 | Try it | 0:30 | Rafi |
 
-Each person presents their own area: Akhnaf 3:40 (product and frontend), Rafi 3:10 (backend and database), Akmal 2:50 (OOP, testing and accounts). **[TEAM]** swap speakers as you like, but keep the times. If there is a live demo, take it from slide 03 and
+Each person presents their own area: Akhnaf 3:40 (product and frontend), Rafi 3:20 (backend and database), Akmal 2:50 (OOP, testing and accounts). **[TEAM]** swap speakers as you like, but keep the times. If there is a live demo, take it from slide 03 and
 keep it under 1:00.
 
 **01 · Title (dark slide)**
@@ -221,32 +221,29 @@ keep it under 1:00.
   dark hill. No small track truck on this slide.
 
 **02 · Introduction**
-- Headline: **Recyclable waste ends up in landfill because producers and collectors can't find each other.**
-- Three lines, each with a cast item in a mint disc: Producers list recyclable material · Collectors propose
-  a pickup · Both agree on a weighed receipt.
-- Summary card with the receipt from the QA run: Material (QA run) Kardus Bekas · Estimated 12.50 kg · Rate
-  Rp 4,000 / kg · Pickup fee Rp 5,000 · Measured 12.20 kg · Payout Rp 43,800 (green).
-- Right: the landfill heap with the figure `33.7%` and `of Indonesia's 69.9 million tonnes of waste in 2023 was
-  not managed properly. Source: KLHK, SIPSN (2024).` (Minister of Environment and Forestry, reported by Kontan,
-  16 July 2024), and Truk Abah `on scale` captioned `With ABAH: weighed, agreed, paid`.
+- Headline (two lines, full width): **Recyclable waste ends up in landfill because producers and collectors
+  can't find each other.**
+- The highlight is the evidence: three white stat cards in a row, each with a big number (ExtraBold 112 px), one
+  line of meaning and its source under a hairline:
+  `33.7%` of Indonesia's 69.9 million tonnes of waste in 2023 was not managed properly (Minister of Environment
+  and Forestry, SIPSN; Kontan, 16 July 2024) · `36.6%` of that waste is plastic, paper, metal or glass that can be
+  sold (SIPSN national composition 2024; GoodStats, 20 April 2025) · `16,981` waste banks already exist to buy it
+  (KLHK performance report 2023; GoodStats, 17 December 2024).
+- Under the cards, `ABAH closes the gap:` and three items in a row, each with a cast item in a mint disc:
+  Producers list recyclable material · Collectors propose a pickup · Both agree on a weighed receipt. On the
+  right a small Truk Abah `on scale` captioned `With ABAH: weighed, agreed, paid`.
 
-**03 · How we use it**
-- Headline: **One Trade pickup takes eight steps between two people.**
-- Small line under the headline: `Before step 1: Create account as a Producer or a Collector, sign in, or press
-  Try the demo to play both roles.`
-- Eight white step cards in two rows of four, numbered 1 to 8. Each has a role chip and icon (Producer: amber
-  chip and the house; Collector: mint chip and the parked truck), the action, one detail line and the status
-  it leads to:
-  1 Producer · Publish a listing · Cardboard, 12.50 kg, Bandung, Trade · Listed
-  2 Collector · Send an offer · Rp 4,000 / kg, Rp 5,000 fee, est. Rp 45,000 · Pending
-  3 Producer · Accept the offer · the listing is reserved for this collector · Scheduled
-  4 Collector · Mark collected · picked up at the agreed time and place · Collected
-  5 Collector · Submit the weight · 12.20 kg plus a photo of the scale · Weight review
-  6 Producer · Confirm the weight · payout Rp 43,800, or ask for a correction · Verified
-  7 Collector · Record the payment · paid outside ABAH, reference TEST-001 · Payment recorded
-  8 Producer · Acknowledge receipt · done, and +12.2 kg on Impact · Completed
-- One line under the grid: Donation works the same way with no rate or fee; confirming the weight in step 6
-  completes it.
+**03 · Meet ABAH**
+- Headline: **Meet ABAH: one app where a producer and a collector agree on every kilo.**
+- Left: `08_sign_in.png` in a screenshot card, captioned `The first screen: sign in, create an account, or try
+  the demo`.
+- Right: `What it solves`, three rows, each a cast icon in a mint disc, the problem in grey and the answer in ink:
+  Producers and collectors can't find each other → Producers list material with a real pickup area. Collectors
+  browse and send an offer with their price. · The weight and the price are argued over → The collector submits
+  the measured kilos with a scale photo. The producer confirms or asks for a correction. · Nobody knows who acts
+  next → Every pickup follows one line of eight steps, and the app tells each person when it is their turn.
+- Bottom: eight step chips in a row, amber for the producer and mint for the collector: 1 Publish · 2 Offer ·
+  3 Accept · 4 Collect · 5 Weigh · 6 Confirm · 7 Pay · 8 Done, with the legend `Amber: producer · Mint: collector`.
 
 **04 · One pickup, one page**
 - Headline: **One pickup goes from offer to receipt on a single page.**
@@ -314,7 +311,9 @@ keep it under 1:00.
   account), a QR code to
   the release page (checked module by module against the encoder), and the credits
   `Open-Meteo Geocoding (GeoNames data) · © OpenStreetMap contributors · Supabase`.
-- Right: Truk Abah parked at the waste bank, whose sign reads `12.2 kg recovered` (the QA run). No small track truck.
+- Right, top: `Our box's receipt` and the QA-run receipt card (Material (QA run) Kardus Bekas · Estimated 12.50 kg ·
+  Rate Rp 4,000 / kg · Pickup fee Rp 5,000 · Measured 12.20 kg · Payout Rp 43,800 in green).
+- Right, bottom: Truk Abah parked at the waste bank, whose sign reads `12.2 kg recovered`. No small track truck.
 
 ## 6. Before finishing
 
@@ -322,5 +321,5 @@ keep it under 1:00.
 - Check that no slide has more than one headline, no label headings and no more than 3 lines of body text.
 - Check that the palette, Plus Jakarta Sans and the Truk Abah design are identical on every slide, that the
   track truck moves one stop per slide, and that nothing is centred by default.
-- Check the speaker-note timings add up to 9:40 or less.
+- Check the speaker-note timings add up to 9:50 or less.
 - List every **[TEAM]** item that is still open before handing over the deck.
