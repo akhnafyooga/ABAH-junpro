@@ -109,12 +109,14 @@ Crop screenshots to the part the slide is about. Don't upscale them past 100%.
 recyclable material (Trade or Donation), a collector proposes a pickup, and both follow one shared pickup to a
 verified weight and a receipt. Theme: Climate Action (SDG 13).
 
-**Team and roles (README).** Akhnaf Fawzan Yogatrisna: architecture and data design. Rafi Busthami: frontend and
-user flows. Akmal Rafli Fauzan: backend and integration. **[TEAM]** confirm one concrete line each. From the git
-history:
-- Akhnaf: database schema, pickup workflow, Supabase release
-- Rafi: dashboard and user flows (`feature/fe.rafi`, `feature/dashboard.rafi`)
-- Akmal: backend branch and dashboard data (`feature/be.akmal`), workflow fix for pickup instructions
+**Team and roles (from the commit history on all branches).**
+- Akhnaf Fawzan Yogatrisna, lead developer and architecture: design docs and class diagram code, Module 8 offers
+  on PostgreSQL, the pickup workflow, area lookup, WhatsApp handoff, the Supabase release and sign-up.
+- Akmal Rafli Fauzan, app foundation and QA: the original WPF project and dashboard (MVVM view models,
+  converters, theme), the README contribution guide, the pickup-instruction query fix (PR #12) and the
+  black-box test run.
+- Rafi Busthami, frontend and presentation: the dashboard translated to English, the frontend tech stack in the
+  README, review and merge of the dashboard pull request (#9), and the user flow and demo in the presentation.
 
 **Tech stack.**
 - C# on .NET 10 with WPF (`net10.0-windows`)
@@ -252,8 +254,9 @@ keep it under 1:00.
   (with a `Correction requested` chip).
 
 **05 · Task distribution**
-- Headline: **Three of us, one layer each.**
-- One white row card per member: cast item in a mint disc, name, role chip, and the concrete work from section 4.
+- Headline: **Who built what, from our commit history.**
+- One white row card per member, in the order Akhnaf, Akmal, Rafi: cast item in a mint disc, name, role chip,
+  and one line of concrete work from section 4.
 
 **06 · Tech stack**
 - Headline: **C# and WPF on the desktop, PostgreSQL in the cloud.** Top-right: `62.5 MB` with
