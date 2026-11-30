@@ -1,4 +1,4 @@
-# ABAH — Aplikasi Penukar Limbah
+# ABAH - Aplikasi Penukar Limbah
 
 ABAH is a Windows desktop app that connects **waste producers** (households, offices, small businesses)
 with **local collectors** (waste banks, recyclers). A producer lists recyclable material, a collector
@@ -243,7 +243,7 @@ It opens the chat in the browser, and nothing is sent automatically.
 | Correction requested | Collector | Submit corrected weight |
 | Verified (Trade) | Collector | Record payment reference |
 | Payment recorded | Producer | Acknowledge receipt |
-| Completed | — | Counted in Impact |
+| Completed | - | Counted in Impact |
 
 **Money:** estimated payout = estimated kg × rate − fee. Final payout = measured kg × rate − fee. Decimal
 arithmetic is used throughout, and ABAH never records a negative payout. Payment itself happens outside
