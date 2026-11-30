@@ -168,7 +168,7 @@ The black-box sheet has one row per case, with expected results and space for ac
 | --- | --- | --- | --- |
 | 1 | Application executable | [Release `ABAH-win-x64.zip`](https://github.com/akhnafyooga/ABAH-junpro/releases/latest) → `ABAH.exe` | Double-click and complete Scenario A |
 | 2 | Source code | This repository, [`src/ABAH.Desktop`](src/ABAH.Desktop) | `dotnet build ABAH.sln` |
-| 3 | Database scripts | [`database/supabase_setup.sql`](database/supabase_setup.sql) (all-in-one); history in `001` to `003` | Run in the Supabase SQL Editor ([Maintainer guide](#maintainer-guide)) |
+| 3 | Database scripts | [`database/supabase_setup.sql`](database/supabase_setup.sql) (all-in-one) | Run in the Supabase SQL Editor ([Maintainer guide](#maintainer-guide)) |
 | 4 | Installation guide | [Download and run](#download-and-run) | Fresh Windows PC, no installs |
 | 5 | User guide | [User guide](#user-guide) and [Instructor guide](#instructor-guide) | Follow the scenarios |
 | 6 | External web API | [Pickup area lookup](#architecture), `MainWindow.Geocoding.cs` | Scenario A1 |
@@ -328,15 +328,11 @@ ABAH-junpro/
 │   ├── Models/                   WasteListing (OOP offer model), Session (who is signed in)
 │   ├── Styles/Theme.xaml         colours, buttons, inputs
 │   └── ABAH.Desktop.csproj
-├── database/
-│   ├── supabase_setup.sql        one-time Supabase setup (tables, demo data, role, RLS)
-│   └── 001-003_*.sql             schema history from Modules 8 to 10
+├── database/supabase_setup.sql   one-time database setup (tables, demo data, role, RLS, accounts)
 ├── scripts/Publish-ABAH.ps1      builds ABAH.exe and the release ZIP
-└── docs/                         design, background, black-box sheet, submission record
+├── docs/                         design, background, black-box sheet and QA screenshots, submission record
+└── presentation/                 class presentation script (the slides are in Figma)
 ```
-
-`ABAH-Junpro/` holds the earlier WinForms prototype from the class-diagram module. It is kept for
-reference and is not part of the release.
 
 ---
 
@@ -387,7 +383,7 @@ $env:ABAH_POSTGRES_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=abah;Username
 dotnet run --project src/ABAH.Desktop
 ```
 
-For a local PostgreSQL, run `database/supabase_setup.sql` there too, or scripts `001` to `003` in order.
+For a local PostgreSQL, run `database/supabase_setup.sql` there too.
 
 ### Rotate the database password
 
