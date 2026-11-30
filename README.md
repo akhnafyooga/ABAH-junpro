@@ -371,7 +371,9 @@ powershell -NoProfile -File .\scripts\Publish-ABAH.ps1
 ```
 
 This writes `artifacts/ABAH-win-x64/ABAH.exe` (about 63 MB) and `artifacts/ABAH-win-x64.zip`. Run the EXE
-once to check that Home loads. Then create a GitHub release (for example `v1.0.0`) and upload the ZIP.
+once to check that the sign-in screen opens and **Try the demo** loads Home. Bump `<Version>` in
+`src/ABAH.Desktop/ABAH.Desktop.csproj`, then create a GitHub release with the same tag (the current one is
+`v1.1.0`) and upload the ZIP.
 
 ### Develop locally
 
