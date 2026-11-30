@@ -263,7 +263,7 @@ public partial class MainWindow : Window
                     o.actual_kg AS "Measured kg",
                     round(o.actual_kg * o.rate - o.fee, 2) AS "Measured net",
                     o.correction AS "Correction reason", o.payment_reference AS "Payment reference", l.pickup_area AS "Area",
-                    CASE WHEN @p1 AND o.status <> 'Pending' THEN l.pickup_instructions END AS "Pickup instructions"
+                    CASE WHEN o.status <> 'Pending' THEN l.pickup_instructions END AS "Pickup instructions"
                     FROM workflow_offers o JOIN waste_listings l ON l.listing_id=o.listing_id
                     JOIN collectors c ON c.collector_id=o.collector_id
                     WHERE ({filter}) AND (@p0=0 OR o.collector_id=@p0) ORDER BY o.id DESC
@@ -464,8 +464,8 @@ public partial class MainWindow : Window
     private static bool Handled(Exception ex) =>
         ex is NpgsqlException or ArgumentException or InvalidOperationException or IOException;
 
-    private static string Error(Exception ex) => ex is PostgresException { SqlState: "42P01" or "42703" }
-        ? "Apply database scripts 001, 002 and 003 in order, then refresh."
+    private static string Error(Exception ex) => ex is PostgresException { SqlState: "42P01" or "42703" } schema
+        ? $"Apply database scripts 001, 002 and 003 in order, then refresh. (Database said: {schema.MessageText})"
         : ex is NpgsqlException ? "Database operation could not be confirmed. Check PostgreSQL and refresh before retrying."
         : ex.Message;
 
