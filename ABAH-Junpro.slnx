@@ -1,6 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/ABAH.Desktop/ABAH.Desktop.csproj" />
-  </Folder>
-  <Project Path="ABAH-Junpro/ABAH-Junpro.csproj" />
-</Solution>
