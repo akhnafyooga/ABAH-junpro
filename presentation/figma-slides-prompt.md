@@ -154,7 +154,9 @@ Payment recorded → Completed. Donation goes Weight review → Completed.
 - **Encapsulation:** `WasteListing.CreateOffer(...)` (`Models/WasteListing.cs`) validates the collector, the price
   (positive, 2 decimals), the fee (0 to price) and a future time before it returns an `Offer`. `Offer` is a
   nested `sealed` class with an `internal` constructor and get-only properties, and `Status` is always
-  `"Pending"`, so an invalid offer can't be created. `ConnectionConfig` is an `internal static` class that hides
+  `"Pending"`, so an invalid offer can't be created. `Models/Session` has a private constructor, so a session
+  only exists through `Session.Demo()` or `Session.ForAccount(...)`, which validates the role and collector (the
+  slide uses this in place of ConnectionConfig). `ConnectionConfig` is an `internal static` class that hides
   where the database login comes from (`Source` has a `private set`).
 - **Inheritance:** `abstract class ObservableObject : INotifyPropertyChanged` is the base of
   `DashboardViewModel`. `MainWindow : Window` is split into `partial` classes (`MainWindow.Geocoding.cs`).
@@ -222,10 +224,11 @@ keep it under 1:00.
 - Headline: **Recyclable waste ends up in landfill because producers and collectors can't find each other.**
 - Three lines, each with a cast item in a mint disc: Producers list recyclable material · Collectors propose
   a pickup · Both agree on a weighed receipt.
-- Summary card with the example receipt: Material Cardboard · Estimated 12.50 kg · Rate Rp 4,000 / kg ·
-  Pickup fee Rp 5,000 · Measured 12.20 kg · Payout Rp 43,800 (green).
-- Right: the landfill heap captioned `Where it goes today`, and Truk Abah `on scale` captioned
-  `With ABAH: weighed, agreed, paid`.
+- Summary card with the receipt from the QA run: Material (QA run) Kardus Bekas · Estimated 12.50 kg · Rate
+  Rp 4,000 / kg · Pickup fee Rp 5,000 · Measured 12.20 kg · Payout Rp 43,800 (green).
+- Right: the landfill heap with the figure `33.7%` and `of Indonesia's 69.9 million tonnes of waste in 2023 was
+  not managed properly. Source: KLHK, SIPSN (2024).` (Minister of Environment and Forestry, reported by Kontan,
+  16 July 2024), and Truk Abah `on scale` captioned `With ABAH: weighed, agreed, paid`.
 
 **03 · How we use it**
 - Headline: **One Trade pickup takes eight steps between two people.**
@@ -311,7 +314,7 @@ keep it under 1:00.
   account), a QR code to
   the release page (checked module by module against the encoder), and the credits
   `Open-Meteo Geocoding (GeoNames data) · © OpenStreetMap contributors · Supabase`.
-- Right: Truk Abah parked at the waste bank, whose sign reads `34 kg recovered`. No small track truck.
+- Right: Truk Abah parked at the waste bank, whose sign reads `12.2 kg recovered` (the QA run). No small track truck.
 
 ## 6. Before finishing
 
