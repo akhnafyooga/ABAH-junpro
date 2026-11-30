@@ -109,12 +109,13 @@ Crop screenshots to the part the slide is about. Don't upscale them past 100%.
 recyclable material (Trade or Donation), a collector proposes a pickup, and both follow one shared pickup to a
 verified weight and a receipt. Theme: Climate Action (SDG 13).
 
-**Team and roles (README).** Akhnaf Fawzan Yogatrisna: architecture and data design. Rafi Busthami: frontend and
-user flows. Akmal Rafli Fauzan: backend and integration. **[TEAM]** confirm one concrete line each. From the git
-history:
-- Akhnaf: database schema, pickup workflow, Supabase release
-- Rafi: dashboard and user flows (`feature/fe.rafi`, `feature/dashboard.rafi`)
-- Akmal: backend branch and dashboard data (`feature/be.akmal`), workflow fix for pickup instructions
+**Team and roles.**
+- Akhnaf Fawzan Yogatrisna, project lead and frontend: architecture and design docs, the WPF pages and pickup
+  flow, area lookup, the release.
+- Rafi Busthami, backend and database: the PostgreSQL schema, the workflow SQL and state rules, the Supabase
+  setup, accounts.
+- Akmal Rafli Fauzan, app foundation and QA: the WPF project and dashboard (MVVM, theme), the contribution guide,
+  black-box testing.
 
 **Tech stack.**
 - C# on .NET 10 with WPF (`net10.0-windows`)
@@ -252,8 +253,9 @@ keep it under 1:00.
   (with a `Correction requested` chip).
 
 **05 · Task distribution**
-- Headline: **Three of us, one layer each.**
-- One white row card per member: cast item in a mint disc, name, role chip, and the concrete work from section 4.
+- Headline: **Three of us, one area each.**
+- One white row card per member, in the order Akhnaf, Rafi, Akmal: cast item in a mint disc, name, role chip,
+  and one line of concrete work from section 4.
 
 **06 · Tech stack**
 - Headline: **C# and WPF on the desktop, PostgreSQL in the cloud.** Top-right: `62.5 MB` with
