@@ -29,7 +29,10 @@ public partial class MainWindow : Window
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private static readonly string[] PageNames =
-        ["Dashboard", "Waste Listings", "Offers", "Pickups", "Verification", "Transactions", "Impact", "Settings"];
+        ["Home", "Listings", "Activity", "Impact", "Settings"];
+
+    private int _activityTab; // 0 = Needs me, 1 = Waiting on others, 2 = Completed
+    private int _activityNeedsCount;
 
     // ---------------------------------------------------------------- SQL (unchanged workflow rules)
 
@@ -68,13 +71,10 @@ public partial class MainWindow : Window
         WHERE ({filter}) AND (@p0=0 OR o.collector_id=@p0) ORDER BY o.scheduled_at, o.id DESC
         """;
 
-    private static string PageFilter(int page) => page switch
-    {
-        3 => "o.status='Pending' AND NOT l.reserved",
-        4 => "o.status NOT IN ('Pending','Completed')",
-        5 => "o.status IN ('Collected','Review','Correction')",
-        _ => "o.status IN ('Verified','Recorded','Completed')"
-    };
+    private const string ActivityFilter = "NOT (o.status='Pending' AND l.reserved)";
+
+    private async Task<DataView> GetActivityRowsAsync() =>
+        await QueryAsync(WorkflowSql(ActivityFilter), _collector);
 
     // ---------------------------------------------------------------- Startup, roles and navigation
 
@@ -118,6 +118,7 @@ public partial class MainWindow : Window
     {
         if (_loadingRoles || RoleSelector.SelectedValue is not int id || id == _collector) return;
         _collector = id;
+        UpdateNavLabels();
         await ShowPageAsync($"You are now acting as {RoleName}.", Tone.Info);
     }
 
@@ -154,14 +155,15 @@ public partial class MainWindow : Window
             nav.IsChecked = (string)nav.Tag == page.ToString(Inv);
     }
 
-    /// <summary>The page where a pickup in this state is handled.</summary>
-    private static int PageFor(string status) => status switch
+    /// <summary>The Activity tab that holds a pickup.</summary>
+    private int TabForRow(DataRowView row)
     {
-        "Pending" => 3,
-        "Scheduled" => 4,
-        "Collected" or "Review" or "Correction" => 5,
-        _ => 6
-    };
+        if (S(row, "Status") == "Completed") return 2;
+        return NextStep(row).Mine ? 0 : 1;
+    }
+
+    private int ActivityNeedsCount(IEnumerable<DataRowView> rows) =>
+        rows.Count(row => NextStep(row).Mine);
 
     // ---------------------------------------------------------------- Database helpers
 
@@ -203,7 +205,7 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("This action is no longer available. Press Refresh to see the latest state.");
     }
 
-    /// <summary>Runs a save, then opens the page where the record now lives and shows a confirmation.</summary>
+    /// <summary>Runs a save, then stays on Activity with the record selected and shows a confirmation.</summary>
     private async Task RunAsync(UIElement scope, Func<Task> work, string success, int? pickupId = null)
     {
         scope.IsEnabled = false;
@@ -212,10 +214,22 @@ public partial class MainWindow : Window
         try
         {
             await work();
-            if (pickupId is int id && await ScalarAsync("SELECT status FROM workflow_offers WHERE id=@p0", id) is string status)
+            if (pickupId is int pid)
             {
-                _page = PageFor(status);
-                _focusId = id;
+                _page = 3;
+                _focusId = pid;
+                try
+                {
+                    var rows = await GetActivityRowsAsync();
+                    _activityNeedsCount = ActivityNeedsCount(rows.Cast<DataRowView>());
+                    _activityTab = rows.Cast<DataRowView>().FirstOrDefault(row => Convert.ToInt32(row["ID"]) == pid) is { } current
+                        ? TabForRow(current)
+                        : 0;
+                }
+                catch (Exception ex) when (Handled(ex))
+                {
+                    _activityTab = 0;
+                }
             }
             await ShowPageAsync(success, Tone.Success);
         }
@@ -247,6 +261,7 @@ public partial class MainWindow : Window
         PageSubtitle.Text = Subtitle(page);
         Title = $"ABAH — {PageTitle.Text}";
         SelectNav(page);
+        UpdateNavLabels();
         if (notice is null) Banner.Visibility = Visibility.Collapsed;
         else Notify(notice, tone);
 
@@ -257,10 +272,11 @@ public partial class MainWindow : Window
             {
                 1 => Scroll(await BuildDashboardAsync()),
                 2 => await BuildListingsAsync(),
-                >= 3 and <= 6 => await BuildWorkflowAsync(page),
-                7 => Scroll(await BuildImpactAsync()),
+                3 => await BuildActivityAsync(),
+                4 => Scroll(await BuildImpactAsync()),
                 _ => Scroll(BuildSettings())
             };
+            UpdateBadges(render);
         }
         catch (Exception ex) when (Handled(ex))
         {
@@ -273,15 +289,41 @@ public partial class MainWindow : Window
         _focusId = null;
     }
 
+    private void UpdateNavLabels() =>
+        ListingsLabel.Text = IsProducer ? "☰   My listings" : "☰   Find material";
+
+    private void UpdateBadges(int render)
+    {
+        if (render != _render) return;
+        var task = GetActivityRowsAsync();
+        task.ContinueWith(t =>
+        {
+            if (render != _render || t.IsFaulted || t.IsCanceled) return;
+            var rows = t.Result.Cast<DataRowView>().ToList();
+            var needs = ActivityNeedsCount(rows);
+            Dispatcher.Invoke(() =>
+            {
+                if (render != _render) return;
+                _activityNeedsCount = needs;
+                SetBadge(HomeBadge, HomeBadgeText, needs);
+                SetBadge(ActivityBadge, ActivityBadgeText, needs);
+            });
+        }, TaskScheduler.Default);
+    }
+
+    private static void SetBadge(Border badge, TextBlock label, int count)
+    {
+        label.Text = count.ToString(Inv);
+        badge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        badge.ToolTip = count == 0 ? null : $"{count} {(count == 1 ? "item needs" : "items need")} your action";
+    }
+
     private string Subtitle(int page) => page switch
     {
         1 => IsProducer ? "Your recycling activity and what needs you next." : $"Pickups and payments for {RoleName}.",
         2 => IsProducer ? "Publish recyclable material for local collectors." : "Find material to collect and propose a pickup.",
-        3 => IsProducer ? "Compare collector proposals and accept one." : "Offers you've sent that are waiting for the producer.",
-        4 => "Scheduled and in-progress pickups.",
-        5 => "Measured weight and scale photos for collected material.",
-        6 => "Final amounts, payment references and receipts.",
-        7 => "Verified material recovered through completed pickups.",
+        3 => "Everything waiting on you or others, in one place.",
+        4 => "Verified material recovered through completed pickups.",
         _ => "Demo role, connection and app information."
     };
 
@@ -320,8 +362,8 @@ public partial class MainWindow : Window
         var tiles = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, -12, 10) };
         tiles.Children.Add(StatTile("☰", stats["Available listings"].ToString()!, "Available listings", "#2563EB", "#E6F0FF", () => GoToAsync(2)));
         tiles.Children.Add(StatTile("⇄", stats["Pending offers"].ToString()!, "Pending offers", "#B7791F", "#FBF1D6", () => GoToAsync(3)));
-        tiles.Children.Add(StatTile("⛟", stats["Active pickups"].ToString()!, "Active pickups", "#6D4AFF", "#EFEAFF", () => GoToAsync(4)));
-        tiles.Children.Add(StatTile("♻", Kg(stats["Completed kg"]), "Recovered material", "#22885F", "#E3F4EC", () => GoToAsync(7)));
+        tiles.Children.Add(StatTile("⛟", stats["Active pickups"].ToString()!, "Active pickups", "#6D4AFF", "#EFEAFF", () => GoToAsync(3)));
+        tiles.Children.Add(StatTile("♻", Kg(stats["Completed kg"]), "Recovered material", "#22885F", "#E3F4EC", () => GoToAsync(4)));
         root.Children.Add(tiles);
 
         // Needs action
@@ -338,7 +380,6 @@ public partial class MainWindow : Window
             foreach (DataRowView row in todo)
             {
                 int id = Convert.ToInt32(row["ID"]);
-                string status = S(row, "Status");
                 var item = new Border
                 {
                     Background = Brushes.White, BorderBrush = Res("LineBrush"), BorderThickness = new Thickness(1.5),
@@ -347,7 +388,7 @@ public partial class MainWindow : Window
                 };
                 item.MouseEnter += (_, _) => item.BorderBrush = Res("GreenBrush");
                 item.MouseLeave += (_, _) => item.BorderBrush = Res("LineBrush");
-                item.MouseLeftButtonUp += async (_, _) => await GoToAsync(PageFor(status), id);
+                item.MouseLeftButtonUp += async (_, _) => await GoToAsync(3, id);
                 list.Children.Add(item);
             }
             root.Children.Add(list);
@@ -516,27 +557,134 @@ public partial class MainWindow : Window
                 SELECT listing_id,@p1,@p2,@p3,@p4 FROM waste_listings
                 WHERE listing_id=@p0 AND NOT reserved AND @p3 <= estimated_weight_kg * @p2
                 """, listingId, Collector(), price, pickupFee, utc);
-        }, "Offer sent. The producer will see it under Offers."));
+        }, "Offer sent. The producer will see it under Activity."));
         submit.Margin = new Thickness(0, 20, 0, 0);
         submit.HorizontalAlignment = HorizontalAlignment.Stretch;
         form.Children.Add(submit);
         return form;
     }
 
-    // ---- Offers, Pickups, Verification, Transactions
+    // ---- Activity
 
-    private async Task<UIElement> BuildWorkflowAsync(int page)
+    private async Task<UIElement> BuildActivityAsync()
     {
-        var rows = await QueryAsync(WorkflowSql(PageFilter(page)), _collector);
-        (string title, string body) = page switch
+        var all = (await GetActivityRowsAsync()).Cast<DataRowView>().ToList();
+        _activityNeedsCount = ActivityNeedsCount(all);
+
+        List<DataRowView> Ordered(IEnumerable<DataRowView> source, bool newestFirst)
         {
-            3 => IsProducer ? ("No offers to review", "Collector proposals for your listings will appear here.")
-                            : ("No pending offers", "Offers you send from Waste Listings wait here until the producer decides."),
-            4 => ("No active pickups", "Accepted offers become scheduled pickups here."),
-            5 => ("No weight checks", "Pickups appear here once the collector marks them collected."),
-            _ => ("No transactions yet", "Confirmed weights and receipts will appear here.")
+            var ordered = newestFirst
+                ? source.OrderByDescending(PickupSortKey).ThenByDescending(GetId)
+                : source.OrderBy(PickupSortKey).ThenBy(GetId);
+            return [.. ordered];
+        }
+
+        var needs = Ordered(all.Where(row => TabForRow(row) == 0), newestFirst: false);
+        var waiting = Ordered(all.Where(row => TabForRow(row) == 1), newestFirst: false);
+        var done = Ordered(all.Where(row => TabForRow(row) == 2), newestFirst: true);
+
+        if (_focusId is int focus && all.Any(row => Convert.ToInt32(row["ID"]) == focus))
+        {
+            var focused = all.First(row => Convert.ToInt32(row["ID"]) == focus);
+            _activityTab = TabForRow(focused);
+        }
+        else if (_activityTab is < 0 or > 2)
+        {
+            _activityTab = 0;
+        }
+        if (_activityTab == 0 && needs.Count == 0 && waiting.Count > 0 && _focusId is null)
+            _activityTab = 1;
+
+        var root = new DockPanel();
+
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(28, 16, 28, 0) };
+        tabs.Children.Add(TabButton($"Needs me ({needs.Count})", 0));
+        tabs.Children.Add(TabButton($"Waiting on others ({waiting.Count})", 1));
+        tabs.Children.Add(TabButton($"Completed ({done.Count})", 2));
+        DockPanel.SetDock(tabs, Dock.Top);
+        root.Children.Add(tabs);
+
+        var searchRow = new DockPanel { Margin = new Thickness(28, 10, 28, 0) };
+        var (box, input) = SearchBox("Search material or collector…");
+        searchRow.Children.Add(box);
+        DockPanel.SetDock(searchRow, Dock.Top);
+        root.Children.Add(searchRow);
+
+        List<DataRowView> current = _activityTab switch { 1 => waiting, 2 => done, _ => needs };
+        (string title, string body) = _activityTab switch
+        {
+            1 => ("Nothing waiting on others",
+                IsProducer ? "Accepted pickups and payments to record will wait here."
+                           : "Offers you sent wait here until the producer decides."),
+            2 => ("No completed pickups yet",
+                "Receipts land here once the producer acknowledges payment."),
+            _ => ("You're caught up",
+                IsProducer ? "New offers, weight reviews and payments to confirm will appear here."
+                           : "Pickups to collect, weigh or pay for will appear here.")
         };
-        return MasterDetail(rows, row => WorkflowCard(row), WorkflowDetail, title, body, prefer: row => NextStep(row).Mine);
+
+        var table = new DataTable();
+        if (all.Count > 0)
+        {
+            foreach (DataColumn column in all[0].Row.Table.Columns)
+                table.Columns.Add(column.ColumnName, column.DataType);
+        }
+        foreach (DataRowView row in current)
+        {
+            var copy = table.NewRow();
+            copy.ItemArray = (object[])row.Row.ItemArray.Clone();
+            table.Rows.Add(copy);
+        }
+        var view = table.DefaultView;
+
+        var list = MasterDetail(view, row => WorkflowCard(row), WorkflowDetail, title, body,
+            prefer: row => _focusId is int want && Convert.ToInt32(row["ID"]) == want ? true : NextStep(row).Mine,
+            emptyAction: _activityTab == 0 && waiting.Count > 0
+                ? Button("View Waiting on others →", () => GoToActivityTabAsync(1), "GhostButton")
+                : null);
+        input.TextChanged += (_, _) =>
+        {
+            var term = input.Text.Trim();
+            if (list is Grid grid && grid.Children.OfType<DockPanel>().FirstOrDefault() is { } left
+                && left.Children.OfType<ListBox>().FirstOrDefault() is { } items)
+            {
+                foreach (ListBoxItem item in items.Items)
+                {
+                    var row = (DataRowView)item.Tag;
+                    bool match = term.Length == 0
+                        || S(row, "Material").Contains(term, StringComparison.OrdinalIgnoreCase)
+                        || S(row, "Collector").Contains(term, StringComparison.OrdinalIgnoreCase)
+                        || S(row, "Status").Contains(term, StringComparison.OrdinalIgnoreCase);
+                    item.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                }
+            }
+        };
+        root.Children.Add(list);
+        return root;
+    }
+
+    private static int GetId(DataRowView row) => Convert.ToInt32(row["ID"]);
+
+    private static DateTime PickupSortKey(DataRowView row) =>
+        row["Pickup (WIB)"] is DateTime when ? DateTime.SpecifyKind(when, DateTimeKind.Unspecified) : DateTime.MaxValue;
+
+    private RadioButton TabButton(string label, int tab)
+    {
+        var button = new RadioButton
+        {
+            Content = label, GroupName = "activity-tab", IsChecked = _activityTab == tab,
+            Style = (Style)FindResource("Segment"), Margin = new Thickness(0, 0, 8, 0),
+            ToolTip = label,
+        };
+        button.Checked += async (_, _) => await GoToActivityTabAsync(tab);
+        return button;
+    }
+
+    private Task GoToActivityTabAsync(int tab)
+    {
+        if (_activityTab == tab && _page == 3 && PageHost.Content is not null) return Task.CompletedTask;
+        _activityTab = tab;
+        return GoToAsync(3);
     }
 
     private UIElement WorkflowCard(DataRowView row) => WorkflowCard(row, showTurn: true, extra: null);
@@ -840,7 +988,7 @@ public partial class MainWindow : Window
 
         var tiles = new UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -12, 10) };
         tiles.Children.Add(StatTile("♻", Kg(total), "Verified material recovered", "#22885F", "#E3F4EC", () => Task.CompletedTask));
-        tiles.Children.Add(StatTile("✓", pickups.ToString(Inv), "Completed pickups", "#2563EB", "#E6F0FF", () => GoToAsync(6)));
+        tiles.Children.Add(StatTile("✓", pickups.ToString(Inv), "Completed pickups", "#2563EB", "#E6F0FF", () => GoToAsync(3)));
         tiles.Children.Add(StatTile("▦", rows.Count.ToString(Inv), "Material types", "#6D4AFF", "#EFEAFF", () => Task.CompletedTask));
         root.Children.Add(tiles);
 
@@ -917,8 +1065,18 @@ public partial class MainWindow : Window
     /// <summary>List of selectable cards on the left, details for the selection on the right.</summary>
     private UIElement MasterDetail(DataView rows, Func<DataRowView, UIElement> card, Func<DataRowView?, UIElement> detail,
         string emptyTitle, string emptyBody, bool rebuildOnSelect = true, bool search = false,
-        Func<DataRowView, bool>? prefer = null)
+        Func<DataRowView, bool>? prefer = null, FrameworkElement? emptyAction = null)
     {
+        var empty = EmptyState("○", emptyTitle, emptyBody);
+        if (emptyAction is not null)
+        {
+            var wrapped = new StackPanel();
+            wrapped.Children.Add(empty);
+            emptyAction.Margin = new Thickness(0, 12, 0, 0);
+            emptyAction.HorizontalAlignment = HorizontalAlignment.Left;
+            wrapped.Children.Add(emptyAction);
+            empty = wrapped;
+        }
         var grid = new Grid { Margin = new Thickness(28, 16, 28, 24) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 300 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
@@ -957,7 +1115,7 @@ public partial class MainWindow : Window
 
         foreach (DataRowView row in rows)
             list.Items.Add(new ListBoxItem { Tag = row, Content = card(row) });
-        left.Children.Add(rows.Count == 0 ? Card(EmptyState("○", emptyTitle, emptyBody)) : list);
+        left.Children.Add(rows.Count == 0 ? Card(empty) : list);
         grid.Children.Add(left);
 
         var detailHost = new ContentControl { Focusable = false, Content = detail(null) };
